@@ -48,29 +48,27 @@ const MODEL_PLACEMENTS = {
   cattle_shed: {
     url: `${BASE}models/cattle_shed.glb`,
     group: 'village',
-    pos: [-7.6, -0.65, 3.8],
-    rotY: 2.25,
+    pos: [-10.8, -0.72, 3.4],
+    rotY: 0.52,
     scale: 1,
   },
   naula: {
     url: `${BASE}models/naula.glb`,
     group: 'village',
-    pos: [7.6, -0.65, 3.8],
-    rotY: -2.65,
+    pos: [11.6, -0.78, 3.6],
+    rotY: -0.55,
     scale: 1,
   },
   terraced_fields: {
     url: `${BASE}models/terraced_fields.glb`,
     group: 'village',
-    pos: [0, -0.45, 7.2],
-    rotY: Math.PI,
+    pos: [-0.2, -0.82, 8.6],
+    rotY: 0,
     scale: 1,
   },
 };
 
 const KUMAONI_BLUE_HEX = '#2a6aa5';
-const PATHAL_SLATE_DARK_HEX = '#4c5158';
-const PATHAL_SLATE_WARM_HEX = '#68645d';
 
 function smoothstep(edge0, edge1, x) {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -78,36 +76,51 @@ function smoothstep(edge0, edge1, x) {
 }
 
 function getHillHeight(x, z) {
-  const inYardX = 1 - smoothstep(4.9, 6.6, Math.abs(x));
-  const inYardZ = (1 - smoothstep(-5.8, -4.0, -z)) * (1 - smoothstep(5.2, 6.8, z));
+  const inYardX = 1 - smoothstep(6.2, 7.6, Math.abs(x));
+  const inYardZ = (1 - smoothstep(-6.2, -4.4, -z)) * (1 - smoothstep(4.6, 6.2, z));
   const yardMask = inYardX * inYardZ;
 
-  let h = -0.58;
-  if (z < -3.8) {
-    h += Math.min(6.4, (-3.8 - z) * 0.27);
-  } else if (z > 5.4) {
-    h -= Math.min(3.8, (z - 5.4) * 0.23);
+  // Gentle terraced slope across hill
+  let h = -0.82;
+  if (z < -4.2) {
+    h += Math.min(6.4, (-4.2 - z) * 0.27);
+  } else if (z > 7.8) {
+    h -= Math.min(4.2, (z - 7.8) * 0.24);
   }
 
-  if (Math.abs(x) > 5.6) {
-    const sideDist = Math.abs(x) - 5.6;
-    if (z < 2.2) {
+  if (Math.abs(x) > 7.0) {
+    const sideDist = Math.abs(x) - 7.0;
+    if (z < 1.8) {
       h += Math.min(2.8, sideDist * 0.14);
-    } else {
-      h = THREE.MathUtils.lerp(h, -0.70, Math.min(1, sideDist / 3.5));
-      if (sideDist > 5.5) h += (sideDist - 5.5) * 0.14;
+    } else if (sideDist > 7.5) {
+      h += (sideDist - 7.5) * 0.14;
     }
   }
 
-  const padDist = Math.min(
-    Math.hypot(x + 7.6, z - 3.8),
-    Math.hypot(x - 7.6, z - 3.8)
-  );
-  const padFlatten = smoothstep(2.2, 4.5, padDist) * (1 - yardMask);
-  const undulation =
-    (Math.sin(x * 0.17) * 0.35 + Math.cos(z * 0.15 + 0.6) * 0.30) * padFlatten;
+  // Smooth leveled terrain pads for Goth (-10.8, 3.4) and Naula (11.6, 3.6)
+  const gothPad = 1 - smoothstep(2.6, 5.2, Math.hypot(x + 10.8, z - 3.4));
+  const naulaPad = 1 - smoothstep(2.6, 5.2, Math.hypot(x - 11.6, z - 3.6));
+  // Keep hillside slightly depressed beneath the terraced_fields footprint so soil beds sit cleanly above grass
+  const terraceX = 1 - smoothstep(6.2, 7.6, Math.abs(x));
+  const terraceZ = smoothstep(7.4, 8.4, z) * (1 - smoothstep(18.2, 19.6, z));
+  const terraceMask = terraceX * terraceZ;
+  const villageLaneMask = (1 - smoothstep(5.4, 8.2, Math.abs(z - 6.6))) * (1 - smoothstep(8.5, 11.5, Math.abs(x)));
+  const padFlatten = Math.min(1, gothPad + naulaPad + yardMask + villageLaneMask + terraceMask);
 
-  return THREE.MathUtils.lerp(h + undulation, -0.62, yardMask);
+  const undulation =
+    (Math.sin(x * 0.17) * 0.30 + Math.cos(z * 0.15 + 0.6) * 0.25) * (1 - padFlatten);
+
+  let y = h + undulation;
+  y = THREE.MathUtils.lerp(y, -0.74, gothPad);
+  y = THREE.MathUtils.lerp(y, -0.80, naulaPad);
+  y = THREE.MathUtils.lerp(y, -0.92, villageLaneMask * 0.65);
+  y = THREE.MathUtils.lerp(y, -1.05 - Math.max(0, z - 8.2) * 0.255, terraceMask);
+
+  // Carve sunken kund spring basin directly underneath Naula pool opening so water & steps stay exposed
+  const naulaPoolPit = 1 - smoothstep(0.95, 1.35, Math.max(Math.abs(x - 11.6), Math.abs(z - 3.6)));
+  y -= naulaPoolPit * 0.95;
+
+  return THREE.MathUtils.lerp(y, -0.68, yardMask);
 }
 
 export class HeritageStage {
@@ -157,7 +170,6 @@ export class HeritageStage {
     this._initRendererAndScene();
     this._initLights();
     this._buildLandscapeAndMountains();
-    this._buildExtendedCourtyardSideWalls();
     this._buildVillageConnectors();
     this._initHouseProxyColliders();
     this._initLoaders();
@@ -327,12 +339,12 @@ export class HeritageStage {
       [-1.0, -14.6, 1.65],
       [6.8, -12.6, 1.55],
       [11.2, -6.2, 1.35],
-      [13.6, -0.4, 1.25],
-      [-14.2, 0.6, 1.25],
+      [15.4, -1.6, 1.25],
+      [-15.2, -1.2, 1.25],
       [-16.0, -10.5, 1.4],
       [15.8, -10.2, 1.4],
-      [-13.8, 8.6, 1.05],
-      [14.4, 7.6, 1.05],
+      [-15.2, 9.2, 1.05],
+      [15.6, 8.6, 1.05],
       [-5.5, -18.2, 1.5],
       [6.2, -18.8, 1.45],
       [0.2, -21.5, 1.6],
@@ -447,74 +459,56 @@ export class HeritageStage {
     this.terrainGroup.add(mMesh);
   }
 
-  _buildExtendedCourtyardSideWalls() {
-    // Replaces the short side-wall stubs that hit the side windows so the stone walls
-    // continue cleanly back to meet the rear corners of the house (z = -5.45)
-    const wallMat = new THREE.MeshStandardMaterial({ color: '#756d62', roughness: 0.92 });
-    const capMat = new THREE.MeshStandardMaterial({ color: '#867e72', roughness: 0.88 });
-    const sideX = [-5.42, 5.42];
-
-    for (const sx of sideX) {
-      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.14, 4.45), wallMat);
-      seg.position.set(sx, 0.56, -3.22);
-      seg.receiveShadow = true;
-      seg.castShadow = true;
-
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.10, 4.50), capMat);
-      cap.position.set(sx, 1.16, -3.22);
-      cap.receiveShadow = true;
-
-      // Short rear return connecting straight into the back corner of the house (z = -5.36)
-      const returnX = sx > 0 ? 5.02 : -5.02;
-      const ret = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.14, 0.42), wallMat);
-      ret.position.set(returnX, 0.56, -5.24);
-      ret.receiveShadow = true;
-
-      const retCap = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.10, 0.48), capMat);
-      retCap.position.set(returnX, 1.16, -5.24);
-      retCap.receiveShadow = true;
-
-      this.exteriorGroup.add(seg, cap, ret, retCap);
-    }
-  }
-
   _buildVillageConnectors() {
-    const pavers = [
-      [0.15, -0.45, 6.1, 1.25, 0.14, 0.85, 0],
-      [0.20, -0.46, 6.85, 1.25, 0.14, 0.85, 0.04],
-      [-5.15, -0.14, 3.65, 0.95, 0.16, 1.15, 0.1],
-      [-5.85, -0.32, 3.72, 0.95, 0.16, 1.15, -0.05],
-      [-6.55, -0.50, 3.80, 1.05, 0.16, 1.25, 0.08],
-      [5.15, -0.14, 3.65, 0.95, 0.16, 1.15, -0.1],
-      [5.85, -0.32, 3.72, 0.95, 0.16, 1.15, 0.05],
-      [6.55, -0.50, 3.80, 1.05, 0.16, 1.25, -0.08],
+    // Organic flagstone village paths starting at the actual front-right courtyard stairs (x=4.25, z=5.85)
+    // branching continuously to Naula (11.6, 3.6), Goth (-10.8, 3.4), and Terraced Fields top entry (1.8, 8.4)
+    const stones = [
+      // Trunk below courtyard stairs
+      [4.25, 6.00, 1.38, 0.85, 0.02],
+      [3.90, 6.62, 1.32, 0.82, 0.25],
+      [3.32, 7.18, 1.24, 0.78, 0.42],
+      // East path -> Naula stone entrance apron
+      [4.95, 6.20, 1.15, 0.76, -0.35],
+      [6.15, 5.75, 1.12, 0.74, -0.32],
+      [7.35, 5.30, 1.12, 0.74, -0.30],
+      [8.55, 4.88, 1.15, 0.78, -0.28],
+      [9.72, 4.55, 1.20, 0.82, -0.45],
+      // South path -> Terraced Fields top step
+      [2.85, 7.62, 1.10, 0.72, 0.65],
+      [2.32, 8.05, 1.05, 0.70, 0.55],
+      [1.82, 8.42, 0.96, 0.65, 0.35],
+      // West path -> Goth cattle shed apron
+      [2.20, 7.22, 1.12, 0.72, -0.05],
+      [0.95, 7.12, 1.14, 0.72, 0.06],
+      [-0.35, 7.00, 1.14, 0.72, 0.08],
+      [-1.65, 6.86, 1.14, 0.72, 0.09],
+      [-2.95, 6.68, 1.14, 0.72, 0.14],
+      [-4.25, 6.46, 1.14, 0.72, 0.18],
+      [-5.55, 6.18, 1.14, 0.72, 0.24],
+      [-6.80, 5.82, 1.14, 0.74, 0.32],
+      [-7.98, 5.36, 1.16, 0.76, 0.42],
+      [-9.08, 4.78, 1.18, 0.80, 0.48],
     ];
 
-    const stoneGeo = new THREE.BoxGeometry(1, 1, 1);
+    const stoneGeo = new THREE.BoxGeometry(1, 0.14, 1);
     const stoneMat = new THREE.MeshStandardMaterial({
-      color: '#6b675f',
+      color: '#7a7266',
       roughness: 0.9,
       flatShading: true,
     });
-    const inst = new THREE.InstancedMesh(stoneGeo, stoneMat, pavers.length);
+    const inst = new THREE.InstancedMesh(stoneGeo, stoneMat, stones.length);
     inst.receiveShadow = true;
 
     const dummy = new THREE.Object3D();
-    pavers.forEach(([px, py, pz, sx, sy, sz, ry], idx) => {
+    stones.forEach(([px, pz, sx, sz, ry], idx) => {
+      const py = getHillHeight(px, pz) + 0.025;
       dummy.position.set(px, py, pz);
-      dummy.scale.set(sx, sy, sz);
+      dummy.scale.set(sx, 1, sz);
       dummy.rotation.set(0, ry, 0);
       dummy.updateMatrix();
       inst.setMatrixAt(idx, dummy.matrix);
     });
     this.villageGroup.add(inst);
-
-    const curbMat = new THREE.MeshStandardMaterial({ color: '#58534b', roughness: 0.92 });
-    const leftCurb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.36, 1.65), curbMat);
-    leftCurb.position.set(-0.62, -0.45, 6.45);
-    const rightCurb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.36, 1.65), curbMat);
-    rightCurb.position.set(0.98, -0.45, 6.45);
-    this.villageGroup.add(leftCurb, rightCurb);
   }
 
   _initHouseProxyColliders() {
@@ -543,110 +537,6 @@ export class HeritageStage {
     this.gltfLoader.setDRACOLoader(draco);
   }
 
-  _restoreHousePalette(material) {
-    const tex = material.map;
-    if (!tex || !tex.image) return;
-
-    const img = tex.image;
-    const w = img.width || 128;
-    const h = img.height || 4;
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0, w, h);
-
-    ctx.fillStyle = KUMAONI_BLUE_HEX;
-    ctx.fillRect(39, 0, 5, h);
-
-    ctx.fillStyle = PATHAL_SLATE_DARK_HEX;
-    ctx.fillRect(104, 0, 5, h);
-
-    ctx.fillStyle = PATHAL_SLATE_WARM_HEX;
-    ctx.fillRect(114, 0, 6, h);
-
-    const patched = new THREE.CanvasTexture(canvas);
-    patched.colorSpace = THREE.SRGBColorSpace;
-    patched.magFilter = tex.magFilter;
-    patched.minFilter = tex.minFilter;
-    patched.wrapS = tex.wrapS;
-    patched.wrapT = tex.wrapT;
-    patched.flipY = tex.flipY;
-    patched.needsUpdate = true;
-
-    material.map = patched;
-    material.needsUpdate = true;
-  }
-
-  _optimizeAndPatchHouseMesh(mesh) {
-    const geom = mesh.geometry;
-    const pos = geom?.attributes?.position;
-    const uv = geom?.attributes?.uv;
-    const index = geom?.index;
-    if (!pos) return;
-
-    // 1. Remap alternating roof slabs to weathered warm slate, and swing the lower-left ajar
-    // wood door leaf neatly open against the left jamb so the camera glides cleanly inside
-    const hingeX = -3.17;
-    const hingeZ = -1.09;
-    const cosDoor = Math.cos(-0.88);
-    const sinDoor = Math.sin(-0.88);
-    let doorMoved = false;
-
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const y = pos.getY(i);
-      const z = pos.getZ(i);
-
-      if (uv) {
-        const uCol = Math.round(uv.getX(i) * 128);
-        if (y >= 4.62 && Math.abs(x) < 5.5 && z > -6.0 && z < 1.3 && uCol >= 92 && uCol <= 96) {
-          uv.setX(i, 116.5 / 128);
-        }
-      }
-
-      if (x > -3.22 && x < -2.42 && y > 0.22 && y < 1.50 && z < -1.06 && z > -1.68) {
-        const dx = x - hingeX;
-        const dz = z - hingeZ;
-        pos.setX(i, hingeX + dx * cosDoor - dz * sinDoor);
-        pos.setZ(i, hingeZ + dx * sinDoor + dz * cosDoor);
-        doorMoved = true;
-      }
-    }
-    if (uv) uv.needsUpdate = true;
-    if (doorMoved) pos.needsUpdate = true;
-
-    // 2. Strip heavy GLB trees (57.5k tris) and the inward side-wall stub at the window
-    if (index) {
-      const src = index.array;
-      const kept = new Uint32Array(src.length);
-      let kLen = 0;
-      for (let i = 0; i < src.length; i += 3) {
-        const i0 = src[i];
-        const x = pos.getX(i0);
-        const y = pos.getY(i0);
-        const z = pos.getZ(i0);
-
-        const isOuterTree = Math.abs(x) > 5.75 || z < -5.75 || z > 6.0 || y > 6.85;
-        const isInwardWallStub =
-          y > -0.1 &&
-          y < 1.35 &&
-          z < -0.95 &&
-          z > -2.75 &&
-          Math.abs(x) > 4.63 &&
-          Math.abs(x) < 5.78;
-
-        if (!isOuterTree && !isInwardWallStub) {
-          kept[kLen++] = src[i];
-          kept[kLen++] = src[i + 1];
-          kept[kLen++] = src[i + 2];
-        }
-      }
-      geom.setIndex(new THREE.BufferAttribute(kept.subarray(0, kLen), 1));
-      geom.computeBoundingSphere();
-    }
-  }
-
   async initBaseHouse() {
     this.onLoadingChange?.(true, 'Loading Kumaoni house…');
     try {
@@ -655,29 +545,25 @@ export class HeritageStage {
         const houseRoot = gltf.scene;
         houseRoot.name = 'kumaoni_house_root';
 
-        const patchedMaterials = new Set();
+        const trackedMats = new Set();
         houseRoot.traverse((child) => {
           if (child.isMesh) {
-            const isMainWalls =
+            const isShadowCaster =
               child.name.includes('House_Main_Walls') ||
-              child.name.includes('Kholi_Entry_Steps_Aipan');
+              child.name.includes('Kholi_Entry_Steps_Aipan') ||
+              child.name.includes('Baad_Stone_Boundary_Wall') ||
+              child.name.includes('Roof_Pathal_Stone_Slabs') ||
+              child.name.includes('Kumaoni_SignatureBlue_Woodwork');
 
-            // Keep shadow casting on primary architecture so shadow pass stays lightweight
-            child.castShadow = isMainWalls;
+            child.castShadow = isShadowCaster;
             child.receiveShadow = true;
-
-            if (child.name.includes('Almora_Copper_Gagri_And_Lota')) {
-              this._optimizeAndPatchHouseMesh(child);
-            }
 
             const mats = Array.isArray(child.material) ? child.material : [child.material];
             for (const mat of mats) {
-              if (!mat || patchedMaterials.has(mat)) continue;
-              patchedMaterials.add(mat);
+              if (!mat || trackedMats.has(mat)) continue;
+              trackedMats.add(mat);
 
-              if (mat.name === 'PaletteMaterial001') {
-                this._restoreHousePalette(mat);
-              } else if (mat.name === 'PaletteMaterial002') {
+              if (mat.name === 'Mat_LanternGlow' || mat.name === 'PaletteMaterial002') {
                 mat.emissive = new THREE.Color('#ffaa3b');
                 mat.emissiveIntensity = 0.08;
                 this.emissiveWindowMats.push(mat);
@@ -755,22 +641,6 @@ export class HeritageStage {
                 ? this.insideGroup
                 : this.villageGroup;
           targetParent.add(model);
-
-          if (groupKey === 'village' && (hotspotId === 'cattle_shed' || hotspotId === 'naula')) {
-            const box = new THREE.Box3().setFromObject(model);
-            const size = new THREE.Vector3();
-            const center = new THREE.Vector3();
-            box.getSize(size);
-            box.getCenter(center);
-            const skirt = new THREE.Mesh(
-              new THREE.BoxGeometry(size.x * 0.96, 1.4, size.z * 0.96),
-              new THREE.MeshStandardMaterial({ color: '#5c554c', roughness: 0.94 })
-            );
-            skirt.position.set(center.x, box.min.y - 0.68, center.z);
-            skirt.receiveShadow = true;
-            skirt.castShadow = true;
-            targetParent.add(skirt);
-          }
 
           this.loadedAssets.set(hotspotId, model);
         })
@@ -1089,21 +959,21 @@ export class HeritageStage {
       if (startPos.z < 1.5) {
         // Swing around the courtyard edge first if starting behind or beside the house
         posWaypoints.push(new THREE.Vector3(startPos.x >= 0 ? 7.8 : -7.8, 3.6, 5.4));
-        targetWaypoints.push(new THREE.Vector3(-2.75, 1.0, 0.2));
+        targetWaypoints.push(new THREE.Vector3(-2.56, 1.0, 0.2));
       }
 
       posWaypoints.push(
-        new THREE.Vector3(-2.75, 1.35, 4.2),
-        new THREE.Vector3(-2.75, 1.02, 1.2),
-        new THREE.Vector3(-2.75, 0.98, -1.10),
-        new THREE.Vector3(-2.68, 1.10, -1.65),
+        new THREE.Vector3(-2.56, 1.32, 4.2),
+        new THREE.Vector3(-2.56, 1.00, 1.2),
+        new THREE.Vector3(-2.56, 0.98, -1.10),
+        new THREE.Vector3(-2.52, 1.10, -1.65),
         new THREE.Vector3(...section.camera.pos)
       );
       targetWaypoints.push(
-        new THREE.Vector3(-2.75, 1.02, -1.25),
-        new THREE.Vector3(-2.72, 0.98, -2.50),
-        new THREE.Vector3(-2.65, 0.95, -2.90),
-        new THREE.Vector3(-2.60, 0.90, -3.00),
+        new THREE.Vector3(-2.56, 1.00, -1.25),
+        new THREE.Vector3(-2.56, 0.98, -2.50),
+        new THREE.Vector3(-2.55, 0.95, -2.90),
+        new THREE.Vector3(-2.55, 0.90, -3.00),
         new THREE.Vector3(...section.camera.target)
       );
 

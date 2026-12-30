@@ -2,5 +2,8 @@ node_modules/
 dist/
 .vite/
 *.log
+*.blend1
+__pycache__/
+*.pyc
 .DS_Store
 Thumbs.db

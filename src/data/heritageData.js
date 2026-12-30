@@ -59,7 +59,7 @@ export const SECTIONS = [
     shortTitle: 'Village',
     description:
       'Beyond the courtyard lie the stone cattle shed (goth), the sheltered spring-water naula, and dry-stone terraced fields along the slope.',
-    camera: { pos: [11.2, 9.2, 23.2], target: [0, 0.4, 4.2] },
+    camera: { pos: [12.4, 10.6, 25.8], target: [0.2, -0.5, 5.2] },
     hotspots: ['cattle_shed', 'naula', 'terraced_fields'],
   },
   {
@@ -299,9 +299,9 @@ export const HOTSPOTS = {
     photoCaption: 'Archival plate: Dry-stone goth shelter with hill cow and winter hay sheaves.',
     audioUrl: `${BASE}media/audio/cattle_shed.wav`,
     audioLabel: 'Brass cowbell chimes & dry fodder rustle (6.5s)',
-    worldPos: [-7.6, 1.3, 3.8],
-    camPos: [-3.2, 2.6, 9.2],
-    camTarget: [-7.6, 0.55, 3.8],
+    worldPos: [-10.8, 0.85, 3.4],
+    camPos: [-6.2, 2.25, 9.6],
+    camTarget: [-10.6, 0.25, 3.4],
   },
   naula: {
     id: 'naula',
@@ -318,9 +318,9 @@ export const HOTSPOTS = {
     photoCaption: 'Archival plate: Covered stone naula protecting a stepped natural spring pool.',
     audioUrl: `${BASE}media/audio/naula.wav`,
     audioLabel: 'Clear spring water trickling into stepped stone pool (6.5s)',
-    worldPos: [7.6, 1.2, 3.8],
-    camPos: [3.4, 2.6, 9.2],
-    camTarget: [7.6, 0.5, 3.8],
+    worldPos: [11.6, 0.90, 3.6],
+    camPos: [7.2, 2.35, 9.4],
+    camTarget: [11.6, 0.22, 3.6],
   },
   terraced_fields: {
     id: 'terraced_fields',
@@ -337,8 +337,8 @@ export const HOTSPOTS = {
     photoCaption: 'Archival plate: Contoured Kumaoni terraces edged with dry-stone pusta walls.',
     audioUrl: `${BASE}media/audio/terraced_fields.wav`,
     audioLabel: 'Open valley ridge wind & distant hill birds (6.5s)',
-    worldPos: [1.4, -0.2, 10.2],
-    camPos: [6.8, 5.4, 16.5],
-    camTarget: [0, -0.5, 10.2],
+    worldPos: [0.6, -1.35, 13.0],
+    camPos: [8.6, 5.6, 23.4],
+    camTarget: [-0.2, -1.5, 13.2],
   },
 };
