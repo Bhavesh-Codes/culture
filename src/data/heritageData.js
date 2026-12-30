@@ -48,7 +48,7 @@ export const SECTIONS = [
     shortTitle: 'Inside',
     description:
       'Stepping through the lower-left timber doorway into the warm ground-floor hearth room — anchored by the mud chulha, grain chest, and woven baskets.',
-    camera: { pos: [-0.85, 1.52, -0.35], target: [-2.25, 0.85, -2.55] },
+    camera: { pos: [-0.85, 1.62, -0.95], target: [-2.55, 0.85, -3.05] },
     hotspots: ['chulha', 'household_set'],
   },
   {
@@ -260,7 +260,7 @@ export const HOTSPOTS = {
     audioUrl: `${BASE}media/audio/chulha.wav`,
     audioLabel: 'Crackling firewood embers & warm hearth ambience (6.5s)',
     worldPos: [-3.1, 0.52, -2.8],
-    camPos: [-1.55, 1.45, -1.25],
+    camPos: [-1.45, 1.48, -1.45],
     camTarget: [-3.1, 0.42, -2.8],
   },
   household_set: {
@@ -279,7 +279,7 @@ export const HOTSPOTS = {
     audioUrl: `${BASE}media/audio/household_set.wav`,
     audioLabel: 'Quiet kitchen interior & woven bamboo creak (6.0s)',
     worldPos: [-1.4, 0.55, -2.8],
-    camPos: [-2.95, 1.55, -1.15],
+    camPos: [-2.95, 1.58, -1.35],
     camTarget: [-1.4, 0.45, -2.8],
   },
 

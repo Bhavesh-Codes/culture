@@ -34,7 +34,7 @@ const MODEL_PLACEMENTS = {
     url: `${BASE}models/chulha.glb`,
     group: 'inside',
     pos: [-0.85, 0.0, -0.45],
-    rotY: 0.25,
+    rotY: 2.55,
     scale: 1,
   },
   household_set: {
@@ -49,7 +49,7 @@ const MODEL_PLACEMENTS = {
     url: `${BASE}models/cattle_shed.glb`,
     group: 'village',
     pos: [-7.6, -0.65, 3.8],
-    rotY: 2.65,
+    rotY: 2.25,
     scale: 1,
   },
   naula: {
@@ -77,43 +77,28 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-/**
- * Continuous hillside heightfield calibrated to anchor:
- * - House & courtyard terrace (-5.4..5.4, -5.3..5.7)
- * - Rising slope behind house catching all pine tree trunks (z = -6..-15)
- * - Cattle shed & Naula platforms at x=±7.6, z=3.8
- * - Gentle descent under front terraced fields (z > 5.7)
- */
 function getHillHeight(x, z) {
   const inYardX = 1 - smoothstep(4.9, 6.6, Math.abs(x));
   const inYardZ = (1 - smoothstep(-5.8, -4.0, -z)) * (1 - smoothstep(5.2, 6.8, z));
   const yardMask = inYardX * inYardZ;
 
-  // Base slope behind the house (rises smoothly toward -Z to ground tree trunks)
   let h = -0.58;
   if (z < -3.8) {
-    const backDist = -3.8 - z;
-    h += Math.min(6.4, backDist * 0.27);
+    h += Math.min(6.4, (-3.8 - z) * 0.27);
   } else if (z > 5.4) {
-    const frontDist = z - 5.4;
-    h -= Math.min(3.8, frontDist * 0.23);
+    h -= Math.min(3.8, (z - 5.4) * 0.23);
   }
 
-  // Lateral hillside flanks catching outer trees & framing cattle shed / naula
   if (Math.abs(x) > 5.6) {
     const sideDist = Math.abs(x) - 5.6;
     if (z < 2.2) {
       h += Math.min(2.8, sideDist * 0.14);
     } else {
-      // Grade smoothly at y=-0.68 around cattle shed & naula
       h = THREE.MathUtils.lerp(h, -0.70, Math.min(1, sideDist / 3.5));
-      if (sideDist > 5.5) {
-        h += (sideDist - 5.5) * 0.14;
-      }
+      if (sideDist > 5.5) h += (sideDist - 5.5) * 0.14;
     }
   }
 
-  // Subtle natural terrain undulation outside the flat courtyard & village pads
   const padDist = Math.min(
     Math.hypot(x + 7.6, z - 3.8),
     Math.hypot(x - 7.6, z - 3.8)
@@ -157,6 +142,8 @@ export class HeritageStage {
     this.pointerNdc = new THREE.Vector2();
     this.pointerDownPos = { x: 0, y: 0 };
     this._projVec = new THREE.Vector3();
+    this._bezA = new THREE.Vector3();
+    this._bezB = new THREE.Vector3();
     this._tmpColorA = new THREE.Color();
     this._sunDayColor = new THREE.Color('#fff4df');
     this._sunEveColor = new THREE.Color('#ff8e53');
@@ -170,6 +157,7 @@ export class HeritageStage {
     this._initRendererAndScene();
     this._initLights();
     this._buildLandscapeAndMountains();
+    this._buildExtendedCourtyardSideWalls();
     this._buildVillageConnectors();
     this._initHouseProxyColliders();
     this._initLoaders();
@@ -184,7 +172,8 @@ export class HeritageStage {
       antialias: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    // Cap DPR at 1.25 for crisp yet smooth 60fps performance across devices
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -212,19 +201,21 @@ export class HeritageStage {
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.07;
+    this.controls.dampingFactor = 0.08;
     this.controls.target.set(...arrivalCam.target);
     this.controls.maxPolarAngle = Math.PI * 0.485;
     this.controls.minDistance = 1.2;
     this.controls.maxDistance = 38;
     this.controls.autoRotate = !this.prefersReducedMotion;
-    this.controls.autoRotateSpeed = 0.5;
+    this.controls.autoRotateSpeed = 0.42;
 
     this.controls.addEventListener('change', () => {
       this.needsRender = true;
     });
     this.controls.addEventListener('start', () => {
       this.cameraFlight = null;
+      this.controls.enabled = true;
+      this.controls.autoRotate = false;
       this.needsRender = true;
     });
 
@@ -288,9 +279,9 @@ export class HeritageStage {
   }
 
   _buildLandscapeAndMountains() {
-    // 1. Continuous sculpted hillside ground under house, trees, and village
+    // 1. Lightweight continuous sculpted hillside ground (36x36 segs)
     const size = 84;
-    const segs = 52;
+    const segs = 36;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
@@ -322,56 +313,77 @@ export class HeritageStage {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.computeVertexNormals();
 
-    const terrainMat = new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.94,
-      flatShading: true,
-    });
-    const terrainMesh = new THREE.Mesh(geo, terrainMat);
+    const terrainMesh = new THREE.Mesh(
+      geo,
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, flatShading: true })
+    );
     terrainMesh.receiveShadow = true;
     this.terrainGroup.add(terrainMesh);
 
-    // 2. Grounded low-poly hillside deodar/pine cluster flanking the settlement (InstancedMesh)
+    // 2. Ultra-lightweight Three.js Himalayan deodar/pine trees (replaces 57.5k GLB tree tris!)
     const treeSpots = [
-      [-15.5, -9.5, 1.15],
-      [-13.5, 8.8, 0.95],
-      [13.8, -9.8, 1.1],
-      [14.5, 7.6, 0.9],
-      [-18.0, -2.5, 1.25],
-      [17.5, -2.0, 1.2],
-      [-6.5, -18.5, 1.3],
-      [6.8, -19.2, 1.25],
+      [-12.8, -5.8, 1.35],
+      [-7.4, -11.5, 1.55],
+      [-1.0, -14.6, 1.65],
+      [6.8, -12.6, 1.55],
+      [11.2, -6.2, 1.35],
+      [13.6, -0.4, 1.25],
+      [-14.2, 0.6, 1.25],
+      [-16.0, -10.5, 1.4],
+      [15.8, -10.2, 1.4],
+      [-13.8, 8.6, 1.05],
+      [14.4, 7.6, 1.05],
+      [-5.5, -18.2, 1.5],
+      [6.2, -18.8, 1.45],
+      [0.2, -21.5, 1.6],
     ];
-    const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 2.2, 6);
-    trunkGeo.translate(0, 1.0, 0);
-    const trunkMat = new THREE.MeshStandardMaterial({ color: '#4c3828', roughness: 0.9 });
+
+    const trunkGeo = new THREE.CylinderGeometry(0.18, 0.30, 2.5, 6);
+    trunkGeo.translate(0, 1.15, 0);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: '#4c3726', roughness: 0.9 });
     const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeSpots.length);
 
-    const crownGeo = new THREE.ConeGeometry(1.55, 4.4, 7);
-    crownGeo.translate(0, 3.6, 0);
-    const crownMat = new THREE.MeshStandardMaterial({
-      color: '#2c4d30',
+    // Three-tier low-poly Himalayan pine crown
+    const tier1Geo = new THREE.ConeGeometry(1.95, 3.0, 7);
+    tier1Geo.translate(0, 3.3, 0);
+    const tier2Geo = new THREE.ConeGeometry(1.50, 2.7, 7);
+    tier2Geo.translate(0, 5.0, 0);
+    const tier3Geo = new THREE.ConeGeometry(1.00, 2.4, 7);
+    tier3Geo.translate(0, 6.6, 0);
+
+    const crownMatDark = new THREE.MeshStandardMaterial({
+      color: '#254329',
       roughness: 0.88,
       flatShading: true,
     });
-    const crowns = new THREE.InstancedMesh(crownGeo, crownMat, treeSpots.length);
-    crowns.castShadow = true;
+    const crownMatMid = new THREE.MeshStandardMaterial({
+      color: '#2f5334',
+      roughness: 0.88,
+      flatShading: true,
+    });
+
+    const c1 = new THREE.InstancedMesh(tier1Geo, crownMatDark, treeSpots.length);
+    const c2 = new THREE.InstancedMesh(tier2Geo, crownMatMid, treeSpots.length);
+    const c3 = new THREE.InstancedMesh(tier3Geo, crownMatMid, treeSpots.length);
+    c1.castShadow = true;
 
     const dummy = new THREE.Object3D();
     treeSpots.forEach(([tx, tz, sc], idx) => {
-      const ty = getHillHeight(tx, tz) - 0.15;
+      const ty = getHillHeight(tx, tz) - 0.18;
       dummy.position.set(tx, ty, tz);
       dummy.scale.setScalar(sc);
-      dummy.rotation.y = idx * 1.1;
+      dummy.rotation.y = idx * 1.15;
       dummy.updateMatrix();
       trunks.setMatrixAt(idx, dummy.matrix);
-      crowns.setMatrixAt(idx, dummy.matrix);
+      c1.setMatrixAt(idx, dummy.matrix);
+      c2.setMatrixAt(idx, dummy.matrix);
+      c3.setMatrixAt(idx, dummy.matrix);
     });
-    this.terrainGroup.add(trunks, crowns);
+    this.terrainGroup.add(trunks, c1, c2, c3);
 
-    // 3. Layered Uttarakhand Himalayan Mountain Backdrop (Pure Three.js, lightweight)
-    this._buildMountainRing(44, 72, 96, 14, 15, '#2f4b39', '#4a6258', '#607375', 100);
-    this._buildMountainRing(74, 128, 120, 18, 36, '#485d73', '#60758c', '#eef3f8', 22);
+    // 3. Layered Uttarakhand Himalayan Mountain Backdrop (Pure Three.js)
+    this._buildMountainRing(44, 72, 72, 10, 15, '#2f4b39', '#4a6258', '#607375', 100);
+    this._buildMountainRing(74, 128, 90, 12, 36, '#485d73', '#60758c', '#eef3f8', 22);
   }
 
   _buildMountainRing(rIn, rOut, radialSegs, ringSegs, maxPeak, cLowHex, cMidHex, cPeakHex, snowHeight) {
@@ -386,15 +398,12 @@ export class HeritageStage {
     for (let r = 0; r <= ringSegs; r++) {
       const fr = r / ringSegs;
       const rad = THREE.MathUtils.lerp(rIn, rOut, fr);
-      // Taper ridges down at inner/outer edges so they sit smoothly into the ground & mist
       const envelope = Math.sin(fr * Math.PI);
 
       for (let a = 0; a <= radialSegs; a++) {
         const theta = (a / radialSegs) * Math.PI * 2;
         const x = Math.cos(theta) * rad;
         const z = Math.sin(theta) * rad;
-
-        // Multi-frequency ridge silhouette (taller behind -Z and flanks, gentler in front +Z valley)
         const dirBias = z < 0 ? 1.18 : 0.72;
         const ridgeNoise =
           0.5 +
@@ -431,26 +440,51 @@ export class HeritageStage {
     mGeo.setIndex(indices);
     mGeo.computeVertexNormals();
 
-    const mMat = new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.96,
-      flatShading: true,
-    });
-    const mMesh = new THREE.Mesh(mGeo, mMat);
+    const mMesh = new THREE.Mesh(
+      mGeo,
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, flatShading: true })
+    );
     this.terrainGroup.add(mMesh);
   }
 
+  _buildExtendedCourtyardSideWalls() {
+    // Replaces the short side-wall stubs that hit the side windows so the stone walls
+    // continue cleanly back to meet the rear corners of the house (z = -5.45)
+    const wallMat = new THREE.MeshStandardMaterial({ color: '#756d62', roughness: 0.92 });
+    const capMat = new THREE.MeshStandardMaterial({ color: '#867e72', roughness: 0.88 });
+    const sideX = [-5.42, 5.42];
+
+    for (const sx of sideX) {
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.14, 4.45), wallMat);
+      seg.position.set(sx, 0.56, -3.22);
+      seg.receiveShadow = true;
+      seg.castShadow = true;
+
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.10, 4.50), capMat);
+      cap.position.set(sx, 1.16, -3.22);
+      cap.receiveShadow = true;
+
+      // Short rear return connecting straight into the back corner of the house (z = -5.36)
+      const returnX = sx > 0 ? 5.02 : -5.02;
+      const ret = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.14, 0.42), wallMat);
+      ret.position.set(returnX, 0.56, -5.24);
+      ret.receiveShadow = true;
+
+      const retCap = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.10, 0.48), capMat);
+      retCap.position.set(returnX, 1.16, -5.24);
+      retCap.receiveShadow = true;
+
+      this.exteriorGroup.add(seg, cap, ret, retCap);
+    }
+  }
+
   _buildVillageConnectors() {
-    // Stepped stone flagstones linking courtyard -> Terraced Fields, Cattle Shed (Goth), and Naula
     const pavers = [
-      // Courtyard front stairs -> terraced fields entry
       [0.15, -0.45, 6.1, 1.25, 0.14, 0.85, 0],
       [0.20, -0.46, 6.85, 1.25, 0.14, 0.85, 0.04],
-      // Left courtyard edge -> Cattle Shed forecourt
       [-5.15, -0.14, 3.65, 0.95, 0.16, 1.15, 0.1],
       [-5.85, -0.32, 3.72, 0.95, 0.16, 1.15, -0.05],
       [-6.55, -0.50, 3.80, 1.05, 0.16, 1.25, 0.08],
-      // Right courtyard edge -> Naula stepped entrance
       [5.15, -0.14, 3.65, 0.95, 0.16, 1.15, -0.1],
       [5.85, -0.32, 3.72, 0.95, 0.16, 1.15, 0.05],
       [6.55, -0.50, 3.80, 1.05, 0.16, 1.25, -0.08],
@@ -464,7 +498,6 @@ export class HeritageStage {
     });
     const inst = new THREE.InstancedMesh(stoneGeo, stoneMat, pavers.length);
     inst.receiveShadow = true;
-    inst.castShadow = true;
 
     const dummy = new THREE.Object3D();
     pavers.forEach(([px, py, pz, sx, sy, sz, ry], idx) => {
@@ -476,14 +509,11 @@ export class HeritageStage {
     });
     this.villageGroup.add(inst);
 
-    // Low connecting stone curb borders beside the front path
     const curbMat = new THREE.MeshStandardMaterial({ color: '#58534b', roughness: 0.92 });
     const leftCurb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.36, 1.65), curbMat);
     leftCurb.position.set(-0.62, -0.45, 6.45);
-    leftCurb.receiveShadow = true;
     const rightCurb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.36, 1.65), curbMat);
     rightCurb.position.set(0.98, -0.45, 6.45);
-    rightCurb.receiveShadow = true;
     this.villageGroup.add(leftCurb, rightCurb);
   }
 
@@ -548,24 +578,72 @@ export class HeritageStage {
     material.needsUpdate = true;
   }
 
-  _remapRoofStoneVariations(mesh) {
-    const pos = mesh.geometry?.attributes?.position;
-    const uv = mesh.geometry?.attributes?.uv;
-    if (!pos || !uv) return;
+  _optimizeAndPatchHouseMesh(mesh) {
+    const geom = mesh.geometry;
+    const pos = geom?.attributes?.position;
+    const uv = geom?.attributes?.uv;
+    const index = geom?.index;
+    if (!pos) return;
 
-    let changed = false;
+    // 1. Remap alternating roof slabs to weathered warm slate, and swing the lower-left ajar
+    // wood door leaf neatly open against the left jamb so the camera glides cleanly inside
+    const hingeX = -3.17;
+    const hingeZ = -1.09;
+    const cosDoor = Math.cos(-0.88);
+    const sinDoor = Math.sin(-0.88);
+    let doorMoved = false;
+
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const y = pos.getY(i);
       const z = pos.getZ(i);
-      const uCol = Math.round(uv.getX(i) * 128);
-      if (y >= 4.62 && Math.abs(x) < 5.5 && z > -6.0 && z < 1.3 && uCol >= 92 && uCol <= 96) {
-        uv.setX(i, 116.5 / 128);
-        changed = true;
+
+      if (uv) {
+        const uCol = Math.round(uv.getX(i) * 128);
+        if (y >= 4.62 && Math.abs(x) < 5.5 && z > -6.0 && z < 1.3 && uCol >= 92 && uCol <= 96) {
+          uv.setX(i, 116.5 / 128);
+        }
+      }
+
+      if (x > -3.22 && x < -2.42 && y > 0.22 && y < 1.50 && z < -1.06 && z > -1.68) {
+        const dx = x - hingeX;
+        const dz = z - hingeZ;
+        pos.setX(i, hingeX + dx * cosDoor - dz * sinDoor);
+        pos.setZ(i, hingeZ + dx * sinDoor + dz * cosDoor);
+        doorMoved = true;
       }
     }
-    if (changed) {
-      uv.needsUpdate = true;
+    if (uv) uv.needsUpdate = true;
+    if (doorMoved) pos.needsUpdate = true;
+
+    // 2. Strip heavy GLB trees (57.5k tris) and the inward side-wall stub at the window
+    if (index) {
+      const src = index.array;
+      const kept = new Uint32Array(src.length);
+      let kLen = 0;
+      for (let i = 0; i < src.length; i += 3) {
+        const i0 = src[i];
+        const x = pos.getX(i0);
+        const y = pos.getY(i0);
+        const z = pos.getZ(i0);
+
+        const isOuterTree = Math.abs(x) > 5.75 || z < -5.75 || z > 6.0 || y > 6.85;
+        const isInwardWallStub =
+          y > -0.1 &&
+          y < 1.35 &&
+          z < -0.95 &&
+          z > -2.75 &&
+          Math.abs(x) > 4.63 &&
+          Math.abs(x) < 5.78;
+
+        if (!isOuterTree && !isInwardWallStub) {
+          kept[kLen++] = src[i];
+          kept[kLen++] = src[i + 1];
+          kept[kLen++] = src[i + 2];
+        }
+      }
+      geom.setIndex(new THREE.BufferAttribute(kept.subarray(0, kLen), 1));
+      geom.computeBoundingSphere();
     }
   }
 
@@ -580,11 +658,16 @@ export class HeritageStage {
         const patchedMaterials = new Set();
         houseRoot.traverse((child) => {
           if (child.isMesh) {
-            child.castShadow = true;
+            const isMainWalls =
+              child.name.includes('House_Main_Walls') ||
+              child.name.includes('Kholi_Entry_Steps_Aipan');
+
+            // Keep shadow casting on primary architecture so shadow pass stays lightweight
+            child.castShadow = isMainWalls;
             child.receiveShadow = true;
 
             if (child.name.includes('Almora_Copper_Gagri_And_Lota')) {
-              this._remapRoofStoneVariations(child);
+              this._optimizeAndPatchHouseMesh(child);
             }
 
             const mats = Array.isArray(child.material) ? child.material : [child.material];
@@ -703,46 +786,144 @@ export class HeritageStage {
     if (this.insideBuilt) return;
     this.insideBuilt = true;
 
-    // Ground-floor chamber anchored inside the house behind the lower-left door
-    const floorMat = new THREE.MeshStandardMaterial({ color: '#6b4d35', roughness: 0.85 });
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.14, 4.4), floorMat);
-    floor.position.set(0, -0.07, 0);
-    floor.receiveShadow = true;
-    this.insideGroup.add(floor);
+    // Shell parts that extend outside GLB walls or close off front doorway are shown only after crossing threshold
+    this.insideShellExtras = new THREE.Group();
+    this.insideShellExtras.visible = false;
+    this.insideGroup.add(this.insideShellExtras);
 
-    // Stone courtyard apron outside the lower-left doorway so looking out feels grounded
-    const apronMat = new THREE.MeshStandardMaterial({ color: '#78736a', roughness: 0.9 });
-    const apron = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.14, 3.6), apronMat);
+    // 1. Cow-dung & mud leepna floor tucked strictly inside GLB left room bounds (world x: -3.90..-0.55, z: -4.45..-1.15)
+    const floorMat = new THREE.MeshStandardMaterial({ color: '#6b5038', roughness: 0.9 });
+    const innerFloor = new THREE.Mesh(new THREE.BoxGeometry(3.35, 0.14, 3.3), floorMat);
+    innerFloor.position.set(0.02, -0.07, -0.45);
+    innerFloor.receiveShadow = true;
+    this.insideGroup.add(innerFloor);
+
+    // Floor extension reaching front door wall once inside view swaps
+    const frontFloorExt = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.14, 1.3), floorMat);
+    frontFloorExt.position.set(0, -0.07, 1.55);
+    frontFloorExt.receiveShadow = true;
+    this.insideShellExtras.add(frontFloorExt);
+
+    const apron = new THREE.Mesh(
+      new THREE.BoxGeometry(5.2, 0.14, 3.6),
+      new THREE.MeshStandardMaterial({ color: '#78736a', roughness: 0.9 })
+    );
     apron.position.set(0.4, -0.08, 3.9);
     apron.receiveShadow = true;
-    this.insideGroup.add(apron);
+    this.insideShellExtras.add(apron);
 
-    const wallMat = new THREE.MeshStandardMaterial({ color: '#e6dfd1', roughness: 0.9 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: '#e6ded0', roughness: 0.92 });
     const geruDadoMat = new THREE.MeshStandardMaterial({ color: '#8e3122', roughness: 0.88 });
-    const beamMat = new THREE.MeshStandardMaterial({ color: '#4a3525', roughness: 0.78 });
+    const beamMat = new THREE.MeshStandardMaterial({ color: '#3f2d1e', roughness: 0.82 });
     const blueDoorMat = new THREE.MeshStandardMaterial({ color: '#2a6aa5', roughness: 0.75 });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: '#d8ab3a',
+      metalness: 0.85,
+      roughness: 0.28,
+    });
+    const copperMat = new THREE.MeshStandardMaterial({
+      color: '#b8683a',
+      metalness: 0.82,
+      roughness: 0.34,
+    });
 
-    // Back wall (-Z)
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.55, 0.24), wallMat);
-    backWall.position.set(0, 1.275, -2.1);
+    // Back wall (-Z) tucked inside GLB left room bounds until insideShellExtras reveals full corner
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(3.35, 2.55, 0.24), wallMat);
+    backWall.position.set(0.02, 1.275, -2.1);
     backWall.receiveShadow = true;
-    this.insideGroup.add(backWall);
+    const backDado = new THREE.Mesh(new THREE.BoxGeometry(3.34, 0.44, 0.26), geruDadoMat);
+    backDado.position.set(0.02, 0.22, -2.09);
 
-    const backDado = new THREE.Mesh(new THREE.BoxGeometry(4.38, 0.44, 0.26), geruDadoMat);
-    backDado.position.set(0, 0.22, -2.09);
-    this.insideGroup.add(backDado);
+    const backWallExtL = new THREE.Mesh(new THREE.BoxGeometry(0.60, 2.55, 0.24), wallMat);
+    backWallExtL.position.set(-1.90, 1.275, -2.1);
+    const backWallExtR = new THREE.Mesh(new THREE.BoxGeometry(0.60, 2.55, 0.24), wallMat);
+    backWallExtR.position.set(1.90, 1.275, -2.1);
+    const backDadoExtL = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.44, 0.26), geruDadoMat);
+    backDadoExtL.position.set(-1.90, 0.22, -2.09);
+    const backDadoExtR = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.44, 0.26), geruDadoMat);
+    backDadoExtR.position.set(1.90, 0.22, -2.09);
+    this.insideShellExtras.add(backWallExtL, backWallExtR, backDadoExtL, backDadoExtR);
 
-    // Right partition wall (+X)
+    // Organic soft hearth smoke patina above chulha
+    const sootCanvas = document.createElement('canvas');
+    sootCanvas.width = 64;
+    sootCanvas.height = 64;
+    const sCtx = sootCanvas.getContext('2d');
+    const grad = sCtx.createRadialGradient(32, 36, 4, 32, 32, 30);
+    grad.addColorStop(0, 'rgba(54, 46, 40, 0.44)');
+    grad.addColorStop(0.55, 'rgba(72, 62, 54, 0.20)');
+    grad.addColorStop(1, 'rgba(72, 62, 54, 0)');
+    sCtx.fillStyle = grad;
+    sCtx.fillRect(0, 0, 64, 64);
+    const sootTex = new THREE.CanvasTexture(sootCanvas);
+    const sootMat = new THREE.MeshBasicMaterial({ map: sootTex, transparent: true, depthWrite: false });
+    const sootPatch = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), sootMat);
+    sootPatch.position.set(-0.90, 1.05, -1.96);
+    this.insideGroup.add(backWall, backDado, sootPatch);
+
+    // Carved deodar wall shelf / niche (taak) holding brass katori & spice jars
+    const nicheFrame = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.62, 0.14), beamMat);
+    nicheFrame.position.set(0.55, 1.38, -1.95);
+    const nicheBack = new THREE.Mesh(
+      new THREE.BoxGeometry(0.80, 0.48, 0.08),
+      new THREE.MeshStandardMaterial({ color: '#5b4636', roughness: 0.9 })
+    );
+    nicheBack.position.set(0.55, 1.38, -1.91);
+    this.insideGroup.add(nicheFrame, nicheBack);
+
+    // Brass vessels, spice bowls, and stacked thali plates on shelf
+    for (let i = 0; i < 3; i++) {
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.14, 10), brassMat);
+      jar.position.set(0.28 + i * 0.18, 1.24, -1.89);
+      this.insideGroup.add(jar);
+    }
+    const shelfBoard = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.05, 0.22), beamMat);
+    shelfBoard.position.set(1.45, 1.48, -1.88);
+    this.insideGroup.add(shelfBoard);
+    for (let p = 0; p < 3; p++) {
+      const thali = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.02, 12), brassMat);
+      thali.rotation.x = Math.PI * 0.42;
+      thali.position.set(1.15 + p * 0.24, 1.60, -1.92);
+      this.insideGroup.add(thali);
+    }
+
+    // Hanging red chilli string (mirch mala) clearly visible beside the shelf
+    const chilliMat = new THREE.MeshStandardMaterial({ color: '#b52a1c', roughness: 0.72 });
+    for (let c = 0; c < 5; c++) {
+      const pod = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.12, 6), chilliMat);
+      pod.rotation.x = Math.PI;
+      pod.position.set(-0.08, 1.48 - c * 0.095, -1.94);
+      this.insideGroup.add(pod);
+    }
+
+    // Right partition wall (+X) + copper water matka corner visible in kitchen back-left
     const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.55, 4.4), wallMat);
     rightWall.position.set(2.1, 1.275, 0);
     rightWall.receiveShadow = true;
-    this.insideGroup.add(rightWall);
-
     const rightDado = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.44, 4.38), geruDadoMat);
     rightDado.position.set(2.09, 0.22, 0);
-    this.insideGroup.add(rightDado);
+    this.insideShellExtras.add(rightWall, rightDado);
 
-    // Left wall (-X) with window opening looking out toward the pine hillside
+    const matkaStand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.21, 0.23, 0.08, 10),
+      new THREE.MeshStandardMaterial({ color: '#5c554c', roughness: 0.9 })
+    );
+    matkaStand.position.set(-1.62, 0.04, -1.48);
+    const waterMatka = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), copperMat);
+    waterMatka.scale.set(1, 0.92, 1);
+    waterMatka.position.set(-1.62, 0.25, -1.48);
+    const waterNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.08, 10), copperMat);
+    waterNeck.position.set(-1.62, 0.45, -1.48);
+    this.insideGroup.add(matkaStand, waterMatka, waterNeck);
+
+    // Woven reed sitting mat (chatai) laid beside the chulha and pidha stools
+    const chataiMat = new THREE.MeshStandardMaterial({ color: '#b8945a', roughness: 0.92 });
+    const chatai = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.025, 0.78), chataiMat);
+    chatai.position.set(-0.25, 0.012, 0.62);
+    chatai.receiveShadow = true;
+    this.insideGroup.add(chatai);
+
+    // Left wall (-X) with wooden window looking out toward hillside (outer shell shown after door cross)
     const leftBack = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.55, 1.65), wallMat);
     leftBack.position.set(-2.1, 1.275, -1.35);
     const leftFront = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.55, 1.65), wallMat);
@@ -753,9 +934,9 @@ export class HeritageStage {
     leftHeader.position.set(-2.1, 2.225, 0);
     const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 1.14), blueDoorMat);
     winFrame.position.set(-2.1, 0.95, 0);
-    this.insideGroup.add(leftBack, leftFront, leftSill, leftHeader, winFrame);
+    this.insideShellExtras.add(leftBack, leftFront, leftSill, leftHeader, winFrame);
 
-    // Front wall (+Z) with real lower-left doorway opening (x=-0.65..0.65)
+    // Front wall (+Z) with lower-left doorway opening
     const frontLeft = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.55, 0.24), wallMat);
     frontLeft.position.set(-1.45, 1.275, 2.1);
     const frontRight = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.55, 0.24), wallMat);
@@ -768,28 +949,28 @@ export class HeritageStage {
     jambR.position.set(0.68, 1.01, 2.1);
     const doorTop = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.14, 0.28), blueDoorMat);
     doorTop.position.set(0, 2.02, 2.1);
-    this.insideGroup.add(frontLeft, frontRight, frontLintel, jambL, jambR, doorTop);
+    this.insideShellExtras.add(frontLeft, frontRight, frontLintel, jambL, jambR, doorTop);
 
-    // Deodar ceiling beams & low timber ceiling
+    // Smoke-seasoned deodar ceiling rafters & ceiling
     for (let x = -1.6; x <= 1.6; x += 0.8) {
       const beam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 4.3), beamMat);
       beam.position.set(x, 2.42, 0);
       beam.castShadow = true;
-      this.insideGroup.add(beam);
+      this.insideShellExtras.add(beam);
     }
     const ceiling = new THREE.Mesh(
       new THREE.BoxGeometry(4.4, 0.1, 4.4),
-      new THREE.MeshStandardMaterial({ color: '#3b2a1c', roughness: 0.88 })
+      new THREE.MeshStandardMaterial({ color: '#332418', roughness: 0.9 })
     );
     ceiling.position.set(0, 2.55, 0);
-    this.insideGroup.add(ceiling);
+    this.insideShellExtras.add(ceiling);
 
     // Warm hearth glow & daylight spilling through doorway
-    this.insideFireLight = new THREE.PointLight('#ff8f3a', 1.8, 7, 1.6);
+    this.insideFireLight = new THREE.PointLight('#ff8f3a', 1.9, 7, 1.6);
     this.insideFireLight.position.set(-0.85, 0.55, -0.35);
     this.insideGroup.add(this.insideFireLight);
 
-    const doorSunFill = new THREE.PointLight('#fff1dc', 1.05, 9, 1.2);
+    const doorSunFill = new THREE.PointLight('#fff1dc', 1.0, 9, 1.2);
     doorSunFill.position.set(0.0, 1.65, 1.6);
     this.insideGroup.add(doorSunFill);
   }
@@ -885,33 +1066,82 @@ export class HeritageStage {
     const isInside = sectionId === 'inside';
     this.controls.autoRotate = sectionId === 'arrival' && !this.prefersReducedMotion;
     this.controls.maxDistance = isInside ? 3.2 : sectionId === 'village' ? 40 : 32;
-    this.controls.minDistance = isInside ? 0.9 : 1.6;
+    this.controls.minDistance = isInside ? 0.85 : 1.6;
     this.controls.maxPolarAngle = isInside ? Math.PI * 0.56 : Math.PI * 0.485;
 
     const section = SECTIONS.find((s) => s.id === sectionId);
 
     if (isInside && prevSection !== 'inside' && !this.prefersReducedMotion && section) {
-      // Two-beat entry: approach lower-left doorway with exterior house visible, then step inside
+      // Single unbroken Catmull-Rom spline from wherever the camera currently sits,
+      // aligning onto the stone apron in front of the lower-left room, gliding straight
+      // through the open lower-left timber doorway (x = -2.75), then framing the hearth room
       if (this.houseRoot) this.houseRoot.visible = true;
       this.exteriorGroup.visible = true;
-      this.insideGroup.visible = false;
+      this.insideGroup.visible = true;
+      if (this.insideShellExtras) this.insideShellExtras.visible = false;
       this.villageGroup.visible = false;
 
-      this.flyTo([-2.25, 1.32, 1.75], [-2.25, 1.15, -1.6], {
-        speed: 1.7,
+      const startPos = this.camera.position.clone();
+      const startTarget = this.controls.target.clone();
+      const posWaypoints = [startPos];
+      const targetWaypoints = [startTarget];
+
+      if (startPos.z < 1.5) {
+        // Swing around the courtyard edge first if starting behind or beside the house
+        posWaypoints.push(new THREE.Vector3(startPos.x >= 0 ? 7.8 : -7.8, 3.6, 5.4));
+        targetWaypoints.push(new THREE.Vector3(-2.75, 1.0, 0.2));
+      }
+
+      posWaypoints.push(
+        new THREE.Vector3(-2.75, 1.35, 4.2),
+        new THREE.Vector3(-2.75, 1.02, 1.2),
+        new THREE.Vector3(-2.75, 0.98, -1.10),
+        new THREE.Vector3(-2.68, 1.10, -1.65),
+        new THREE.Vector3(...section.camera.pos)
+      );
+      targetWaypoints.push(
+        new THREE.Vector3(-2.75, 1.02, -1.25),
+        new THREE.Vector3(-2.72, 0.98, -2.50),
+        new THREE.Vector3(-2.65, 0.95, -2.90),
+        new THREE.Vector3(-2.60, 0.90, -3.00),
+        new THREE.Vector3(...section.camera.target)
+      );
+
+      const posCurve = new THREE.CatmullRomCurve3(posWaypoints, false, 'centripetal');
+      const targetCurve = new THREE.CatmullRomCurve3(targetWaypoints, false, 'centripetal');
+
+      let swappedInside = false;
+      const enterThreshold = posWaypoints.length > 6 ? 0.50 : 0.42;
+      this.flyTo(section.camera.pos, section.camera.target, {
+        speed: posWaypoints.length > 6 ? 0.48 : 0.56,
+        posCurve,
+        targetCurve,
+        onProgress: (t, k) => {
+          if (!swappedInside && ((k >= enterThreshold && this.camera.position.z <= -1.36) || t >= 0.78)) {
+            swappedInside = true;
+            if (this.houseRoot) this.houseRoot.visible = false;
+            if (this.insideShellExtras) this.insideShellExtras.visible = true;
+            this.courtyardGroup.visible = true;
+            this.insideGroup.visible = true;
+            this.shadowsDirty = true;
+          }
+        },
         onComplete: () => {
           if (this.currentSection !== 'inside') return;
-          if (this.houseRoot) this.houseRoot.visible = false;
-          this.courtyardGroup.visible = true;
-          this.insideGroup.visible = true;
-          this.shadowsDirty = true;
-          this.flyTo(section.camera.pos, section.camera.target, { speed: 1.5 });
+          if (!swappedInside) {
+            if (this.houseRoot) this.houseRoot.visible = false;
+            if (this.insideShellExtras) this.insideShellExtras.visible = true;
+            this.courtyardGroup.visible = true;
+            this.insideGroup.visible = true;
+            this.shadowsDirty = true;
+          }
         },
       });
     } else {
       if (this.houseRoot) this.houseRoot.visible = !isInside;
       this.exteriorGroup.visible = true;
       this.insideGroup.visible = isInside;
+      if (this.insideShellExtras) this.insideShellExtras.visible = isInside;
       this.villageGroup.visible = sectionId === 'village' || sectionId === 'closing';
       if (section) {
         this.flyTo(section.camera.pos, section.camera.target);
@@ -946,22 +1176,31 @@ export class HeritageStage {
     this.needsRender = true;
   }
 
-  flyTo(pos, target, { speed = 1.55, onComplete = null } = {}) {
+  flyTo(
+    pos,
+    target,
+    { speed = 1.35, posCurve = null, targetCurve = null, onProgress = null, onComplete = null } = {}
+  ) {
     if (this.prefersReducedMotion) {
       this.camera.position.set(...pos);
       this.controls.target.set(...target);
       this.controls.update();
+      onProgress?.(1, 1);
       onComplete?.();
       this.needsRender = true;
       return;
     }
+    this.controls.enabled = false;
     this.cameraFlight = {
       startPos: this.camera.position.clone(),
       endPos: new THREE.Vector3(...pos),
+      posCurve,
       startTarget: this.controls.target.clone(),
       endTarget: new THREE.Vector3(...target),
+      targetCurve,
       progress: 0,
       speed,
+      onProgress,
       onComplete,
     };
     this.needsRender = true;
@@ -1064,31 +1303,54 @@ export class HeritageStage {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
+      let flightActive = false;
       if (this.cameraFlight) {
-        this.cameraFlight.progress = Math.min(
-          1,
-          this.cameraFlight.progress + dt * (this.cameraFlight.speed || 1.55)
-        );
-        const k = 1 - Math.pow(1 - this.cameraFlight.progress, 3);
-        this.camera.position.lerpVectors(this.cameraFlight.startPos, this.cameraFlight.endPos, k);
-        this.controls.target.lerpVectors(
-          this.cameraFlight.startTarget,
-          this.cameraFlight.endTarget,
-          k
-        );
-        if (this.cameraFlight.progress >= 1) {
-          const done = this.cameraFlight.onComplete;
+        flightActive = true;
+        const f = this.cameraFlight;
+        f.progress = Math.min(1, f.progress + dt * (f.speed || 1.35));
+        // Smoothstep S-curve for fluid acceleration and gentle deceleration
+        const k = f.progress * f.progress * (3 - 2 * f.progress);
+
+        if (f.posCurve) {
+          f.posCurve.getPoint(k, this.camera.position);
+        } else {
+          this.camera.position.lerpVectors(f.startPos, f.endPos, k);
+        }
+
+        if (f.targetCurve) {
+          f.targetCurve.getPoint(k, this.controls.target);
+        } else {
+          this.controls.target.lerpVectors(f.startTarget, f.endTarget, k);
+        }
+
+        this.camera.lookAt(this.controls.target);
+        f.onProgress?.(f.progress, k);
+
+        if (f.progress >= 1) {
+          const done = f.onComplete;
           this.cameraFlight = null;
+          this.controls.enabled = true;
+          this.controls.update();
           done?.();
         }
         this.needsRender = true;
       }
 
       const lightingChanged = this._updateLighting(dt);
-      const controlsMoved = this.controls.update();
+      let controlsMoved = flightActive ? false : this.controls.update();
+
+      // Prevent exterior orbit camera from dipping underneath the rising hillside mesh behind the house
+      if (!flightActive && !this.insideGroup.visible) {
+        const minGroundY = getHillHeight(this.camera.position.x, this.camera.position.z) + 0.9;
+        if (this.camera.position.y < minGroundY) {
+          this.camera.position.y = minGroundY;
+          this.camera.lookAt(this.controls.target);
+          controlsMoved = true;
+        }
+      }
 
       if (this.insideFireLight && this.insideGroup.visible) {
-        this.insideFireLight.intensity = 1.65 + Math.sin(now * 0.006) * 0.16;
+        this.insideFireLight.intensity = 1.75 + Math.sin(now * 0.006) * 0.16;
         this.needsRender = true;
       }
 

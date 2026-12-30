@@ -1,37 +1,73 @@
-# Terraced Fields / Khet (Stepped strips edged with dry stone, with a path)
-# Sculta-Pipe, Z-up, meters, low-poly style
+# Terraced Fields / Khet — Redesigned from real-life reference (terraced_fields.jpg)
+# Primary: 4 gently contoured stepped soil tiers descending downslope (+Y) with sloped retaining walls
+# Secondary: Instanced dry-stone pusta masonry blocks along each wall face, mossy turf lips, winding stepped stone path
+# Tertiary: Alternating rows of golden millet tufts, lush green vegetable ridges, and hillside boundary shrubs
 
-# Three stepped hillside terraces stepping down along +Y
-# Tier 1 (uppermost)
-_t1_soil = box(11.0, 2.4, 0.55) | align_z0(-0.55) | move(0.0, 1.2, 0.0)
-_t1_wall = box(11.06, 0.26, 0.62) | align_z0(-0.58) | move(0.0, 2.38, 0.0)
+# 1. PRIMARY: Four terraced soil beds stepping downward along +Y (slightly staggered contour widths)
+_t1_soil = box(12.2, 2.35, 0.56) | align_z0(-0.56) | move(-0.15, 1.15, 0.0)
+_t2_soil = box(12.6, 2.35, 0.56) | align_z0(-1.10) | move( 0.15, 3.45, 0.0)
+_t3_soil = box(13.0, 2.40, 0.56) | align_z0(-1.64) | move(-0.10, 5.78, 0.0)
+_t4_soil = box(13.4, 2.40, 0.56) | align_z0(-2.18) | move( 0.10, 8.12, 0.0)
+terrace_soil_tiers = _t1_soil | add(_t2_soil) | add(_t3_soil) | add(_t4_soil) | mat("terrace_soil", color=(0.45, 0.34, 0.23), roughness=0.95) | flat() | group("Terraced_Fields")
 
-# Tier 2 (middle)
-_t2_soil = box(11.4, 2.5, 0.55) | align_z0(-1.10) | move(0.0, 3.55, 0.0)
-_t2_wall = box(11.46, 0.26, 0.62) | align_z0(-1.13) | move(0.0, 4.78, 0.0)
+# Base battered stone retaining core walls + grassy turf edge bunds
+_w1 = box(12.28, 0.28, 0.64) | align_z0(-0.58) | move(-0.15, 2.28, 0.0)
+_w2 = box(12.68, 0.28, 0.64) | align_z0(-1.12) | move( 0.15, 4.58, 0.0)
+_w3 = box(13.08, 0.28, 0.64) | align_z0(-1.66) | move(-0.10, 6.92, 0.0)
+_w4 = box(13.48, 0.28, 0.64) | align_z0(-2.20) | move( 0.10, 9.26, 0.0)
+terrace_wall_cores = _w1 | add(_w2) | add(_w3) | add(_w4) | mat("terrace_mortar", color=(0.41, 0.38, 0.34), roughness=0.94) | flat() | group("Terraced_Fields")
 
-# Tier 3 (lower)
-_t3_soil = box(11.8, 2.6, 0.55) | align_z0(-1.65) | move(0.0, 6.00, 0.0)
-_t3_wall = box(11.86, 0.26, 0.62) | align_z0(-1.68) | move(0.0, 7.28, 0.0)
+_turf1 = box(12.22, 0.32, 0.08) | align_z0(0.0) | move(-0.15, 2.16, 0.0)
+_turf2 = box(12.62, 0.32, 0.08) | align_z0(-0.54) | move( 0.15, 4.46, 0.0)
+_turf3 = box(13.02, 0.32, 0.08) | align_z0(-1.08) | move(-0.10, 6.80, 0.0)
+_turf4 = box(13.42, 0.32, 0.08) | align_z0(-1.62) | move( 0.10, 9.14, 0.0)
+terrace_turf_bunds = _turf1 | add(_turf2) | add(_turf3) | add(_turf4) | mat("terrace_turf", color=(0.33, 0.48, 0.23), roughness=0.92) | flat() | group("Terraced_Fields")
 
-terrace_soil = _t1_soil | add(_t2_soil) | add(_t3_soil) | mat("terrace_soil", color=(0.48, 0.36, 0.24), roughness=0.94) | flat() | group("Terraced_Fields")
-terrace_walls = _t1_wall | add(_t2_wall) | add(_t3_wall) | mat("terrace_stone", color=(0.46, 0.43, 0.39), roughness=0.92) | flat() | group("Terraced_Fields")
+# 2. SECONDARY: Instanced dry-stone pusta masonry blocks across all 4 retaining walls
+_pusta_stone = box(0.46, 0.22, 0.16) | bevel("all", 0.018, segs=1) | mat("pusta_stone", color=(0.52, 0.49, 0.44), roughness=0.92) | flat()
+_pusta_pts = [
+  (-5.6 + i * 0.56, 2.38, -0.44 + j * 0.20) for j in range(3) for i in range(21) if (i != 10)
+] + [
+  (-5.6 + i * 0.56, 4.68, -0.98 + j * 0.20) for j in range(3) for i in range(21) if (i != 11)
+] + [
+  (-5.8 + i * 0.56, 7.02, -1.52 + j * 0.20) for j in range(3) for i in range(22) if (i != 10)
+] + [
+  (-5.8 + i * 0.56, 9.36, -2.06 + j * 0.20) for j in range(3) for i in range(22) if (i != 9)
+]
+terrace_pusta_stones = inst(_pusta_stone, at=_pusta_pts, rot=[(0, 0, (i % 3 - 1) * 3) for i in range(len(_pusta_pts))], group="Terraced_Fields", name="pusta_stones")
 
-# Cultivated crop strips (green & golden millet bands)
-_crop_1a = box(4.6, 1.75, 0.08) | align_z0(0.0) | move(-2.8, 1.15, 0.0)
-_crop_1b = box(4.2, 1.75, 0.08) | align_z0(0.0) | move( 3.0, 1.15, 0.0)
-_crop_2b = box(4.4, 1.85, 0.08) | align_z0(-0.55) | move( 2.9, 3.50, 0.0)
-_crop_3a = box(4.8, 1.90, 0.08) | align_z0(-1.10) | move(-2.9, 5.95, 0.0)
-terrace_crops_green = _crop_1a | add(_crop_2b) | add(_crop_3a) | mat("crop_green", color=(0.28, 0.49, 0.22), roughness=0.90) | flat() | group("Terraced_Fields")
+# Winding stone footpath & stepped flagstone risers curving gently across the terraces
+_paver = box(1.08, 0.44, 0.07) | bevel("top_rim", 0.01, segs=1) | mat("path_flag", color=(0.58, 0.55, 0.50), roughness=0.89) | flat()
+_path_pts = (
+  [(0.15, 0.35 + k * 0.48,  0.03) for k in range(4)]
+  + [(0.28, 2.32, -0.22), (0.36, 2.60, -0.46)]
+  + [(0.45, 2.95 + k * 0.48, -0.51) for k in range(3)]
+  + [(0.25, 4.62, -0.76), (0.10, 4.92, -1.00)]
+  + [(-0.05, 5.25 + k * 0.48, -1.05) for k in range(3)]
+  + [(-0.22, 6.96, -1.30), (-0.38, 7.26, -1.54)]
+  + [(-0.52, 7.60 + k * 0.48, -1.59) for k in range(3)]
+)
+terrace_stone_path = inst(_paver, at=_path_pts, rot=[(0, 0, (k % 3 - 1) * 4) for k in range(len(_path_pts))], group="Terraced_Fields", name="terrace_path")
 
-_crop_2a = box(4.6, 1.85, 0.08) | align_z0(-0.55) | move(-2.9, 3.50, 0.0)
-_crop_3b = box(4.5, 1.90, 0.08) | align_z0(-1.10) | move( 3.0, 5.95, 0.0)
-terrace_crops_gold = _crop_1b | add(_crop_2a) | add(_crop_3b) | mat("crop_gold", color=(0.76, 0.63, 0.30), roughness=0.90) | flat() | group("Terraced_Fields")
+# 3. TERTIARY: Textured crop rows (golden millet tufts + lush green vegetable ridges)
+_millet_clump = box(0.75, 0.24, 0.26) | bevel("top_rim", 0.03, segs=1) | mat("golden_millet", color=(0.78, 0.64, 0.30), roughness=0.90) | flat()
+_millet_pts = (
+  [(1.6 + col * 0.95, 0.55 + row * 0.46, 0.11) for row in range(3) for col in range(5)]
+  + [(-5.4 + col * 0.95, 2.85 + row * 0.46, -0.43) for row in range(3) for col in range(5)]
+  + [(1.3 + col * 0.95, 5.20 + row * 0.46, -0.97) for row in range(3) for col in range(5)]
+  + [(-5.8 + col * 0.95, 7.55 + row * 0.46, -1.51) for row in range(3) for col in range(5)]
+)
+terrace_millet_rows = inst(_millet_clump, at=_millet_pts, rot=[(0, 0, 0) for _ in _millet_pts], group="Terraced_Fields", name="millet_rows")
 
-# Stone footpath & stepped risers connecting across the center-right slope
-_path1 = box(1.15, 2.35, 0.05) | align_z0(0.0) | move(0.25, 1.2, 0.0)
-_step_12 = box(1.15, 0.45, 0.28) | align_z0(-0.28) | move(0.25, 2.48, 0.0)
-_path2 = box(1.15, 2.45, 0.05) | align_z0(-0.55) | move(0.25, 3.55, 0.0)
-_step_23 = box(1.15, 0.45, 0.28) | align_z0(-0.83) | move(0.25, 4.88, 0.0)
-_path3 = box(1.15, 2.55, 0.05) | align_z0(-1.10) | move(0.25, 6.00, 0.0)
-terrace_path = _path1 | add(_step_12) | add(_path2) | add(_step_23) | add(_path3) | mat("path_flag", color=(0.56, 0.54, 0.50), roughness=0.88) | flat() | group("Terraced_Fields")
+_green_ridge = box(0.78, 0.24, 0.16) | bevel("top_rim", 0.03, segs=1) | mat("crop_green", color=(0.26, 0.48, 0.21), roughness=0.89) | flat()
+_green_pts = (
+  [(-5.4 + col * 0.95, 0.55 + row * 0.46, 0.07) for row in range(3) for col in range(5)]
+  + [(1.6 + col * 0.95, 2.85 + row * 0.46, -0.47) for row in range(3) for col in range(5)]
+  + [(-5.6 + col * 0.95, 5.20 + row * 0.46, -1.01) for row in range(3) for col in range(5)]
+  + [(1.0 + col * 0.95, 7.55 + row * 0.46, -1.55) for row in range(3) for col in range(5)]
+)
+terrace_green_rows = inst(_green_ridge, at=_green_pts, rot=[(0, 0, 0) for _ in _green_pts], group="Terraced_Fields", name="green_rows")
+
+# Hillside bushes along terrace ends
+_bush = icosphere(0.32, subdiv=1) | scale(1.2, 1.1, 0.85) | mat("bund_shrub", color=(0.22, 0.40, 0.18), roughness=0.90) | flat()
+terrace_shrubs = inst(_bush, at=[(-5.7, 2.0, 0.12), (5.9, 4.3, -0.40), (-5.9, 6.7, -0.94), (6.1, 9.0, -1.48)], rot=[(0, 0, 0) for _ in range(4)], group="Terraced_Fields", name="terrace_shrubs")

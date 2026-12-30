@@ -1,47 +1,124 @@
-# Chulha (U-shaped mud hearth with firewood and brass/copper pot)
-# Sculta-Pipe, Z-up, meters, low-poly style
+# Chulha — Redesigned from real-life reference (chulha.jpg)
+# Primary: Hand-smoothed clay apron with recessed ash pit + filleted U-hearth & lugs
+# Secondary: Soot-lined firebox, ash & embers, split firewood w/ charred tips, two-tone copper handi
+# Tertiary: Iron chimta (tongs), phookni (blowpipe), spare firewood bundle, brass lota
 
-# Mud hearth base pad
-chulha_pad = box(0.78, 0.72, 0.045) | align_z0(0.0) | mat("mud_ochre", color=(0.66, 0.48, 0.32), roughness=0.92) | flat() | group("Chulha")
+# 1. PRIMARY: Rounded clay hearth apron with recessed ash pit in front (+Y)
+_apron_outer = fillet2d([
+  (-0.44, -0.38, 0.08),
+  ( 0.44, -0.38, 0.08),
+  ( 0.44,  0.48, 0.09),
+  (-0.44,  0.48, 0.09)
+], segs=4) | extrude2d(0.0, 0.068) | bevel("top_rim", 0.015, segs=2)
 
-# U-shaped mud hearth wall (extruded U-profile)
-# Outer 0.64 x 0.58, open toward +Y (front)
-_u_wall = extrude2d([
-  (-0.32, -0.29),
-  ( 0.32, -0.29),
-  ( 0.32,  0.29),
-  ( 0.17,  0.29),
-  ( 0.17, -0.10),
-  (-0.17, -0.10),
-  (-0.17,  0.29),
-  (-0.32,  0.29)
-], 0.045, 0.30) | mat("mud_plaster", color=(0.74, 0.56, 0.38), roughness=0.90) | flat()
+_ash_recess = fillet2d([
+  (-0.20, -0.10, 0.04),
+  ( 0.20, -0.10, 0.04),
+  ( 0.20,  0.34, 0.04),
+  (-0.20,  0.34, 0.04)
+], segs=3) | extrude2d(0.025, 0.08)
 
-# Three mud lugs on top rim supporting the pot
-_lug1 = cyl(0.04, 0.04, segs=6) | align_z0(0.30) | move(-0.18, 0.12, 0.0)
-_lug2 = cyl(0.04, 0.04, segs=6) | align_z0(0.30) | move( 0.18, 0.12, 0.0)
-_lug3 = cyl(0.04, 0.04, segs=6) | align_z0(0.30) | move( 0.00,-0.20, 0.0)
-chulha_body = _u_wall | add(_lug1) | add(_lug2) | add(_lug3) | mat("mud_plaster", color=(0.74, 0.56, 0.38), roughness=0.90) | flat() | group("Chulha")
+chulha_apron = _apron_outer | cut(_ash_recess) | mat("mud_ochre", color=(0.68, 0.52, 0.36), roughness=0.92) | smooth(35) | group("Chulha")
 
-# Glowing ember bed inside firebox
-chulha_embers = box(0.28, 0.24, 0.03) | align_z0(0.045) | move(0.0, 0.04, 0.0) | mat("embers", color=(0.85, 0.28, 0.06), emissive=(0.95, 0.32, 0.04), roughness=0.85) | flat() | group("Chulha")
+# Filleted U-shaped clay wall with smoothly blended pot-rest mounds
+_u_wall = fillet2d([
+  (-0.34, -0.30, 0.06),
+  ( 0.34, -0.30, 0.06),
+  ( 0.34,  0.18, 0.05),
+  ( 0.17,  0.18, 0.04),
+  ( 0.17, -0.13, 0.05),
+  (-0.17, -0.13, 0.05),
+  (-0.17,  0.18, 0.04),
+  (-0.34,  0.18, 0.05)
+], segs=4) | extrude2d(0.066, 0.34) | bevel("top_rim", 0.022, segs=2)
 
-# Split firewood sticks feeding in from the front (+Y)
-_log1 = cyl(0.028, 0.42, segs=7, axis="y") | rot(4, 0, 12) | move(-0.04, 0.16, 0.09)
-_log2 = cyl(0.026, 0.40, segs=7, axis="y") | rot(2, 0, -14) | move( 0.05, 0.18, 0.085)
-chulha_firewood = _log1 | add(_log2) | mat("firewood_bark", color=(0.36, 0.24, 0.15), roughness=0.88) | flat() | group("Chulha")
+_lug_l = sphere(0.055, segs=10, rings=8) | scale(1.0, 1.3, 0.72) | move(-0.22,  0.04, 0.34)
+_lug_r = sphere(0.055, segs=10, rings=8) | scale(1.0, 1.3, 0.72) | move( 0.22,  0.04, 0.34)
+_lug_b = sphere(0.058, segs=10, rings=8) | scale(1.3, 1.0, 0.72) | move( 0.00, -0.22, 0.34)
 
-# Traditional rounded copper/brass cooking pot (handi) resting on top
-chulha_pot = revolve([
+chulha_body = (_u_wall | smooth_add(_lug_l, 0.02) | smooth_add(_lug_r, 0.02) | smooth_add(_lug_b, 0.02) | decimate(0.18)) | mat("mud_plaster", color=(0.74, 0.57, 0.40), roughness=0.90) | smooth(40) | group("Chulha")
+
+# 2. SECONDARY: Soot-darkened inner firebox collar, ash bed, embers, firewood, and two-tone copper handi
+_soot_liner = extrude2d([
+  (-0.168, -0.128),
+  ( 0.168, -0.128),
+  ( 0.168,  0.16),
+  ( 0.150,  0.16),
+  ( 0.150, -0.108),
+  (-0.150, -0.108),
+  (-0.150,  0.16),
+  (-0.168,  0.16)
+], 0.03, 0.31)
+chulha_soot_lining = _soot_liner | mat("soot_black", color=(0.14, 0.11, 0.10), roughness=0.96) | flat() | group("Chulha")
+
+chulha_ash_bed = box(0.35, 0.38, 0.018) | align_z0(0.025) | move(0.0, 0.12, 0.0) | mat("wood_ash", color=(0.56, 0.54, 0.50), roughness=0.96) | flat() | group("Chulha")
+
+chulha_embers = box(0.22, 0.19, 0.022) | align_z0(0.042) | move(0.0, 0.02, 0.0) | mat("glowing_embers", color=(0.90, 0.30, 0.05), emissive=(1.0, 0.34, 0.04), roughness=0.85) | flat() | group("Chulha")
+
+# Split firewood logs entering firebox + charred glowing tips
+def make_split_log(len_y, r) = (
+  cyl(r, len_y, segs=6, axis="y") | scale(1.15, 1.0, 0.78)
+)
+
+_log1 = make_split_log(0.42, 0.032) | rot(7, 0, 15) | move(-0.055, 0.16, 0.09)
+_log2 = make_split_log(0.40, 0.030) | rot(5, 0, -16) | move( 0.060, 0.17, 0.085)
+_log3 = make_split_log(0.34, 0.024) | rot(10, 0, 3) | move( 0.005, 0.13, 0.12)
+chulha_firewood = _log1 | add(_log2) | add(_log3) | mat("firewood_bark", color=(0.38, 0.25, 0.16), roughness=0.88) | flat() | group("Chulha")
+
+_char1 = cyl(0.030, 0.08, segs=6, axis="y") | move(-0.01, -0.02, 0.065)
+_char2 = cyl(0.028, 0.07, segs=6, axis="y") | move( 0.03, -0.01, 0.065)
+chulha_charred_tips = _char1 | add(_char2) | mat("char_coal", color=(0.12, 0.10, 0.09), emissive=(0.45, 0.10, 0.01), roughness=0.95) | flat() | group("Chulha")
+
+# Soot-kissed copper handi cooking pot (lower soot belly + gleaming copper upper & rolled lip)
+chulha_pot_base = revolve([
   (0.00, 0.00),
   (0.11, 0.01),
-  (0.17, 0.08),
-  (0.165, 0.15),
-  (0.11, 0.21),
-  (0.135, 0.25),
-  (0.125, 0.255),
-  (0.095, 0.21),
-  (0.14, 0.15),
-  (0.14, 0.07),
-  (0.00, 0.03)
-], segs=14) | align_z0(0.295) | move(0.0, -0.02, 0.0) | mat("copper_pot", color=(0.82, 0.48, 0.22), metallic=0.80, roughness=0.34) | flat() | group("Chulha")
+  (0.19, 0.07),
+  (0.20, 0.11),
+  (0.17, 0.11),
+  (0.16, 0.07),
+  (0.09, 0.025),
+  (0.00, 0.02)
+], segs=18) | align_z0(0.315) | move(0.0, -0.04, 0.0) | mat("pot_soot", color=(0.20, 0.15, 0.12), metallic=0.35, roughness=0.72) | smooth(35) | group("Chulha")
+
+chulha_pot_copper = revolve([
+  (0.17, 0.11),
+  (0.20, 0.11),
+  (0.185, 0.165),
+  (0.135, 0.225),
+  (0.162, 0.262),
+  (0.152, 0.268),
+  (0.122, 0.225),
+  (0.165, 0.165),
+  (0.17, 0.11)
+], segs=18) | align_z0(0.425) | move(0.0, -0.04, 0.0) | mat("copper_pot", color=(0.82, 0.46, 0.22), metallic=0.84, roughness=0.30) | smooth(35) | group("Chulha")
+
+# 3. TERTIARY: Iron chimta (tongs), iron phookni (blowpipe), spare logs, brass lota
+_tong_arm_l = box(0.016, 0.36, 0.006) | rot(0, 0, -4) | move(-0.014, 0.0, 0.0)
+_tong_arm_r = box(0.016, 0.36, 0.006) | rot(0, 0,  4) | move( 0.014, 0.0, 0.0)
+_tong_loop = pipe(0.024, 0.016, 0.016, segs=10) | move(0.0, 0.185, 0.0)
+chulha_chimta = (_tong_arm_l | add(_tong_arm_r) | add(_tong_loop)) | rot(0, 0, -28) | move(0.27, 0.36, 0.074) | mat("iron_tool", color=(0.20, 0.20, 0.22), metallic=0.78, roughness=0.48) | flat() | group("Chulha")
+
+# Hollow iron phookni blowpipe beside the hearth
+chulha_phookni = pipe(0.015, 0.011, 0.36, segs=10) | rot(90, 0, -18) | move(0.56, 0.16, 0.016) | mat("iron_tool", color=(0.20, 0.20, 0.22), metallic=0.78, roughness=0.48) | smooth(35) | group("Chulha")
+
+# Spare split logs stacked neatly beside the hearth
+_sp1 = make_split_log(0.36, 0.028) | rot(0, 0, 12) | move(0.56, -0.14, 0.022)
+_sp2 = make_split_log(0.34, 0.026) | rot(0, 0, -6) | move(0.62, -0.12, 0.022)
+_sp3 = make_split_log(0.35, 0.025) | rot(0, 0,  4) | move(0.59, -0.13, 0.060)
+chulha_spare_wood = _sp1 | add(_sp2) | add(_sp3) | mat("firewood_light", color=(0.56, 0.41, 0.25), roughness=0.86) | flat() | group("Chulha")
+
+# Small hammered brass lota vessel beside hearth
+chulha_lota = revolve([
+  (0.00, 0.00),
+  (0.055, 0.00),
+  (0.088, 0.055),
+  (0.078, 0.115),
+  (0.048, 0.145),
+  (0.065, 0.175),
+  (0.058, 0.178),
+  (0.040, 0.145),
+  (0.062, 0.11),
+  (0.065, 0.04),
+  (0.00, 0.02)
+], segs=14) | align_z0(0.0) | move(0.73, -0.36, 0.0) | mat("brass_lota", color=(0.86, 0.69, 0.24), metallic=0.86, roughness=0.28) | smooth(35) | group("Chulha")

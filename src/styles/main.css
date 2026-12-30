@@ -323,11 +323,18 @@ body {
   display: none;
 }
 
+.arrival-overlay.is-free-view {
+  justify-content: flex-start;
+  padding: 0.85rem;
+  background: none;
+}
+
 .arrival-card {
+  position: relative;
   pointer-events: auto;
   max-width: 500px;
   width: 100%;
-  padding: 1.05rem 1.35rem;
+  padding: 1.15rem 1.35rem 1.05rem;
   background: var(--paper-translucent);
   border: 1px solid rgba(142, 49, 34, 0.28);
   border-radius: var(--radius-card);
@@ -335,8 +342,60 @@ body {
   text-align: center;
 }
 
+.arrival-card[hidden] {
+  display: none;
+}
+
+.arrival-window-controls {
+  position: absolute;
+  top: 0.72rem;
+  right: 0.78rem;
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.icon-close-btn--sm {
+  width: 26px;
+  height: 26px;
+  font-size: 0.82rem;
+  line-height: 1;
+}
+
+.arrival-dock {
+  pointer-events: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.72rem;
+  background: var(--paper-translucent);
+  border: 1px solid rgba(142, 49, 34, 0.28);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-museum);
+}
+
+.arrival-dock[hidden] {
+  display: none;
+}
+
+.arrival-dock-note {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  padding-right: 0.2rem;
+}
+
+.arrival-reopen-pill {
+  pointer-events: auto;
+  box-shadow: var(--shadow-museum);
+}
+
+.arrival-reopen-pill[hidden] {
+  display: none;
+}
+
 .arrival-kicker {
-  margin: 0 0 0.25rem;
+  margin: 0 3.6rem 0.25rem;
   font-family: var(--font-serif);
   font-size: 0.96rem;
   color: var(--geru-red);

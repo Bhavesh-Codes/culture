@@ -1,52 +1,133 @@
-# Cattle Shed / Goth (Low stone walls, slate roof, a cow and stacked fodder)
-# Sculta-Pipe, Z-up, meters, low-poly style
+# Cattle Shed / Goth — Redesigned from real-life reference (cattle_shed.jpg)
+# Primary: Stone-flagged courtyard terrace, low dry-stone enclosure with doorway & gable ends, pitched roof bed
+# Secondary: Instanced stone quoins & courses, exposed deodar rafters/lintel, layered pathal slate tiles, eaves fodder rack
+# Tertiary: Sculpted Himalayan cow (hump, dewlap, horns, ears, patches, hooves), tied hay sheaves, feed trough, basket & ladder
 
-# Stone floor plinth extending forward for the cow & fodder forecourt
-shed_floor = box(4.0, 4.0, 0.12) | align_z0(0.0) | move(0.0, 0.60, 0.0) | mat("shed_flag", color=(0.45, 0.43, 0.40), roughness=0.92) | flat() | group("Cattle_Shed")
+# 1. PRIMARY: Stepped stone flagstone forecourt & dark interior recess
+shed_forecourt = box(4.3, 4.3, 0.14) | bevel("top_rim", 0.02, segs=1) | align_z0(0.0) | move(0.0, 0.45, 0.0) | mat("shed_flag", color=(0.45, 0.43, 0.40), roughness=0.92) | flat() | group("Cattle_Shed")
 
-# Low dry-stone walls (back and left/right, wide open front bay)
-_wall_back = box(3.2, 0.28, 1.25) | align_z0(0.12) | move(0.0, -1.06, 0.0)
-_wall_left = box(0.28, 2.4, 1.25) | align_z0(0.12) | move(-1.46, 0.0, 0.0)
-_wall_right = box(0.28, 2.4, 1.25) | align_z0(0.12) | move(1.46, 0.0, 0.0)
-_wall_front_l = box(0.75, 0.26, 0.72) | align_z0(0.12) | move(-1.22, 1.06, 0.0)
-shed_walls = _wall_back | add(_wall_left) | add(_wall_right) | add(_wall_front_l) | mat("shed_stone", color=(0.49, 0.46, 0.43), roughness=0.92) | flat() | group("Cattle_Shed")
+# Main rubble-stone walls with open timber doorway on +Y front-left (x=-0.55)
+_wall_back = box(3.30, 0.30, 1.32) | align_z0(0.14) | move(0.0, -1.25, 0.0)
+_wall_left = box(0.30, 2.50, 1.32) | align_z0(0.14) | move(-1.50, -0.15, 0.0)
+_wall_right = box(0.30, 2.50, 1.32) | align_z0(0.14) | move(1.50, -0.15, 0.0)
+_wall_front_full = box(3.30, 0.30, 1.32) | align_z0(0.14) | move(0.0, 0.95, 0.0)
+_door_cut = box(0.86, 0.42, 1.12) | align_z0(0.14) | move(-0.55, 0.95, 0.0)
+_wall_front = _wall_front_full | cut(_door_cut)
 
-# Deodar timber posts and eaves beams (top at z=1.52)
-_post_fl = box(0.14, 0.14, 0.56) | align_z0(0.84) | move(-1.44, 1.06, 0.0)
-_post_fr = box(0.14, 0.14, 1.28) | align_z0(0.12) | move( 1.44, 1.06, 0.0)
-_post_fm = box(0.14, 0.14, 1.28) | align_z0(0.12) | move(-0.20, 1.06, 0.0)
-_beam_f = box(3.24, 0.16, 0.14) | align_z0(1.40) | move(0.0, 1.06, 0.0)
-_beam_b = box(3.24, 0.16, 0.14) | align_z0(1.37) | move(0.0, -1.06, 0.0)
-shed_timber = _post_fl | add(_post_fr) | add(_post_fm) | add(_beam_f) | add(_beam_b) | mat("shed_deodar", color=(0.35, 0.23, 0.15), roughness=0.80) | flat() | group("Cattle_Shed")
+_gable_f = extrude2d([(-1.35, 1.46), (1.35, 1.46), (0.0, 2.26)], 0.80, 1.10, plane="xz")
+_gable_b = extrude2d([(-1.35, 1.46), (1.35, 1.46), (0.0, 2.26)], -1.40, -1.10, plane="xz")
 
-# Gable stone infill triangles & properly pitched pathal slate roof
-_gable_l = extrude2d([(-1.20, 1.37), (1.20, 1.37), (0.0, 2.18)], -1.56, -1.34, plane="yz")
-_gable_r = extrude2d([(-1.20, 1.37), (1.20, 1.37), (0.0, 2.18)],  1.34,  1.56, plane="yz")
-shed_gables = _gable_l | add(_gable_r) | mat("shed_stone", color=(0.49, 0.46, 0.43), roughness=0.92) | flat() | group("Cattle_Shed")
+shed_walls_core = _wall_back | add(_wall_left) | add(_wall_right) | add(_wall_front) | add(_gable_f) | add(_gable_b) | mat("shed_stone", color=(0.48, 0.45, 0.41), roughness=0.93) | flat() | group("Cattle_Shed")
 
-# Correct sign: +Y slope tilts downward toward +Y (rot -34 around X), -Y slope tilts downward toward -Y (rot +34 around X)
-_roof_f = box(3.75, 1.62, 0.10) | rot(-34, 0, 0) | move(0.0,  0.67, 1.80)
-_roof_b = box(3.75, 1.62, 0.10) | rot( 34, 0, 0) | move(0.0, -0.67, 1.80)
-_ridge = box(3.78, 0.24, 0.12) | align_z0(2.22)
-shed_roof = _roof_f | add(_roof_b) | add(_ridge) | mat("shed_slate", color=(0.27, 0.28, 0.30), roughness=0.88) | flat() | group("Cattle_Shed")
+# Dark interior shadow plane behind doorway
+shed_interior_void = box(2.65, 1.85, 1.24) | align_z0(0.14) | move(0.0, -0.15, 0.0) | mat("shed_void", color=(0.06, 0.05, 0.05), roughness=0.96) | flat() | group("Cattle_Shed")
 
-# Low-poly hill cow standing visibly on the forecourt in front of the open bay
-_cow_torso = box(0.50, 0.92, 0.46) | align_z0(0.44) | move(0.62, 1.55, 0.0)
-_cow_neck = box(0.25, 0.28, 0.32) | rot(-25, 0, 0) | move(0.62, 2.02, 0.80)
-_cow_head = box(0.25, 0.34, 0.23) | rot(14, 0, 0) | move(0.62, 2.18, 0.90)
-_cow_l1 = box(0.11, 0.11, 0.44) | align_z0(0.0) | move(0.45, 1.88, 0.0)
-_cow_l2 = box(0.11, 0.11, 0.44) | align_z0(0.0) | move(0.79, 1.88, 0.0)
-_cow_l3 = box(0.11, 0.11, 0.44) | align_z0(0.0) | move(0.45, 1.24, 0.0)
-_cow_l4 = box(0.11, 0.11, 0.44) | align_z0(0.0) | move(0.79, 1.24, 0.0)
-cow_body = _cow_torso | add(_cow_neck) | add(_cow_head) | add(_cow_l1) | add(_cow_l2) | add(_cow_l3) | add(_cow_l4) | move(0.0, 0.0, 0.12) | mat("cow_coat", color=(0.90, 0.86, 0.78), roughness=0.85) | flat() | group("Cattle_Shed")
+# 2. SECONDARY: Instanced stone masonry courses & corner quoins
+_stone_a = box(0.36, 0.34, 0.16) | bevel("all", 0.02, segs=1) | mat("stone_light", color=(0.56, 0.53, 0.48), roughness=0.91) | flat()
+_stone_b = box(0.42, 0.22, 0.15) | bevel("all", 0.018, segs=1) | mat("stone_warm", color=(0.51, 0.46, 0.40), roughness=0.92) | flat()
 
-_horn_l = cone(0.028, 0.008, 0.14, segs=6) | rot(20, -45, 0) | move(0.50, 2.16, 1.09)
-_horn_r = cone(0.028, 0.008, 0.14, segs=6) | rot(20,  45, 0) | move(0.74, 2.16, 1.09)
-_patch = box(0.52, 0.36, 0.34) | move(0.62, 1.48, 0.82)
-cow_accents = _horn_l | add(_horn_r) | add(_patch) | mat("cow_brown", color=(0.48, 0.29, 0.17), roughness=0.85) | flat() | group("Cattle_Shed")
+_quoin_pts = [
+  (-1.52,  0.96, 0.24 + k * 0.22) for k in range(5)
+] + [
+  ( 1.52,  0.96, 0.24 + k * 0.22) for k in range(5)
+] + [
+  (-1.52, -1.26, 0.24 + k * 0.22) for k in range(5)
+] + [
+  ( 1.52, -1.26, 0.24 + k * 0.22) for k in range(5)
+]
+shed_quoins = inst(_stone_a, at=_quoin_pts, rot=[(0, 0, 12 if i % 2 == 0 else -8) for i in range(len(_quoin_pts))], group="Cattle_Shed", name="shed_quoins")
 
-# Stacked golden fodder / hay sheaves prominently beside the shed front-left
-_f1 = cyl(0.24, 0.80, segs=9, axis="x") | move(-1.05, 1.92, 0.36)
-_f2 = cyl(0.22, 0.78, segs=9, axis="x") | move(-1.05, 1.50, 0.34)
-_f3 = cyl(0.21, 0.74, segs=9, axis="x") | move(-1.05, 1.71, 0.72)
-stacked_fodder = _f1 | add(_f2) | add(_f3) | mat("dry_fodder", color=(0.82, 0.68, 0.34), roughness=0.92) | flat() | group("Cattle_Shed")
+_course_pts = [
+  (0.35 + (i % 3) * 0.42, 1.04, 0.25 + j * 0.24) for j in range(4) for i in range(3)
+] + [
+  (-1.05 + i * 0.48, -1.33, 0.25 + j * 0.24) for j in range(4) for i in range(5)
+] + [
+  (1.58, -0.85 + i * 0.48, 0.25 + j * 0.24) for j in range(4) for i in range(4)
+] + [
+  (-1.58, -0.85 + i * 0.48, 0.25 + j * 0.24) for j in range(4) for i in range(4)
+]
+shed_courses = inst(_stone_b, at=_course_pts, rot=[(0, 0, 0) for _ in _course_pts], group="Cattle_Shed", name="shed_courses")
+
+# Deodar timber doorway frame, lintel, half-open door plank, ridge & purlins
+_jamb_l = box(0.11, 0.34, 1.12) | align_z0(0.14) | move(-0.98, 0.96, 0.0)
+_jamb_r = box(0.11, 0.34, 1.12) | align_z0(0.14) | move(-0.12, 0.96, 0.0)
+_lintel = box(1.26, 0.36, 0.13) | align_z0(1.24) | move(-0.55, 0.96, 0.0)
+_door_leaf = box(0.68, 0.06, 1.06) | align_z0(0.15) | rot(0, 0, -28) | move(-0.68, 0.80, 0.0)
+_ridge_beam = box(0.18, 2.75, 0.18) | move(0.0, -0.15, 2.24)
+_purlin_l = box(0.13, 2.70, 0.13) | move(-0.82, -0.15, 1.78)
+_purlin_r = box(0.13, 2.70, 0.13) | move( 0.82, -0.15, 1.78)
+_eave_l = box(0.12, 2.70, 0.12) | move(-1.58, -0.15, 1.40)
+_eave_r = box(0.12, 2.70, 0.12) | move( 1.58, -0.15, 1.40)
+shed_timber = _jamb_l | add(_jamb_r) | add(_lintel) | add(_door_leaf) | add(_ridge_beam) | add(_purlin_l) | add(_purlin_r) | add(_eave_l) | add(_eave_r) | mat("shed_deodar", color=(0.34, 0.23, 0.15), roughness=0.80) | flat() | group("Cattle_Shed")
+
+# Roof timber deck & overlapping instanced pathal slate slabs
+_deck_l = box(1.88, 2.86, 0.06) | rot(0, -30, 0) | move(-0.84, -0.15, 1.84)
+_deck_r = box(1.88, 2.86, 0.06) | rot(0,  30, 0) | move( 0.84, -0.15, 1.84)
+shed_roof_deck = _deck_l | add(_deck_r) | mat("roof_timber", color=(0.28, 0.20, 0.13), roughness=0.86) | flat() | group("Cattle_Shed")
+
+_slate_tile = box(0.48, 0.54, 0.045) | bevel("top_rim", 0.008, segs=1) | mat("shed_slate", color=(0.32, 0.34, 0.37), roughness=0.86) | flat()
+# 4 staggered overlapping courses on left slope (-X) & right slope (+X)
+_tile_pts = [
+  (-0.24 - row * 0.40, -1.28 + col * 0.56 + (0.12 if row % 2 == 1 else -0.06), 2.26 - row * 0.23)
+  for row in range(4) for col in range(5)
+] + [
+  ( 0.24 + row * 0.40, -1.28 + col * 0.56 + (0.12 if row % 2 == 1 else -0.06), 2.26 - row * 0.23)
+  for row in range(4) for col in range(5)
+]
+_tile_rots = [
+  (0, -33, 0) for _ in range(20)
+] + [
+  (0,  33, 0) for _ in range(20)
+]
+shed_slates = inst(_slate_tile, at=_tile_pts, rot=_tile_rots, group="Cattle_Shed", name="shed_slates")
+
+_ridge_cap = box(0.32, 2.92, 0.065) | bevel("top_rim", 0.015, segs=1) | align_z0(2.34) | move(0.0, -0.15, 0.0) | mat("shed_slate_cap", color=(0.26, 0.28, 0.31), roughness=0.88) | flat() | group("Cattle_Shed")
+
+# 3. TERTIARY: Detailed Himalayan hill cow (sculpted body, hump, dewlap, horns, ears, patches)
+_cow_torso = revolve([
+  (0.00, 0.00), (0.18, 0.04), (0.24, 0.22), (0.22, 0.52), (0.24, 0.78), (0.18, 0.92), (0.00, 0.95)
+], segs=12) | rot(-90, 0, 0) | scale(0.95, 1.0, 1.05) | move(0.55, 1.32, 0.76)
+_cow_hump = sphere(0.10, segs=8, rings=6) | scale(0.95, 1.35, 0.78) | move(0.55, 2.02, 0.92)
+_cow_neck = cone(0.15, 0.11, 0.34, segs=10) | rot(-48, 0, 0) | move(0.55, 2.18, 0.88)
+_cow_head = box(0.20, 0.30, 0.19) | bevel("all", 0.035, segs=1) | rot(24, 0, 0) | move(0.55, 2.42, 0.94)
+_cow_ear_l = box(0.11, 0.06, 0.03) | rot(0, 15, 18) | move(0.40, 2.34, 1.01)
+_cow_ear_r = box(0.11, 0.06, 0.03) | rot(0, -15, -18) | move(0.70, 2.34, 1.01)
+_cow_legs = (
+  cone(0.052, 0.038, 0.52, segs=8) | align_z0(0.14) | move(0.41, 2.08, 0.0)
+  | add(cone(0.052, 0.038, 0.52, segs=8) | align_z0(0.14) | move(0.69, 2.08, 0.0))
+  | add(cone(0.055, 0.040, 0.52, segs=8) | align_z0(0.14) | move(0.41, 1.44, 0.0))
+  | add(cone(0.055, 0.040, 0.52, segs=8) | align_z0(0.14) | move(0.69, 1.44, 0.0))
+)
+_cow_tail = cyl(0.018, 0.46, segs=6) | rot(22, 0, 0) | move(0.55, 1.15, 0.62)
+cow_white = (_cow_torso | add(_cow_hump) | add(_cow_neck) | add(_cow_head) | add(_cow_ear_l) | add(_cow_ear_r) | add(_cow_legs) | add(_cow_tail)) | mat("cow_white", color=(0.91, 0.87, 0.80), roughness=0.84) | smooth(35) | group("Cattle_Shed")
+
+_patch_a = sphere(0.19, segs=8, rings=6) | scale(1.25, 1.2, 0.95) | move(0.56, 1.62, 0.80)
+_patch_b = sphere(0.14, segs=8, rings=6) | scale(1.15, 1.2, 1.0) | move(0.55, 2.38, 0.96)
+_horn_l = cone(0.024, 0.006, 0.14, segs=7) | rot(-15, -42, 0) | move(0.45, 2.36, 1.09)
+_horn_r = cone(0.024, 0.006, 0.14, segs=7) | rot(-15,  42, 0) | move(0.65, 2.36, 1.09)
+cow_brown_patches = (_patch_a | add(_patch_b) | add(_horn_l) | add(_horn_r)) | mat("cow_brown", color=(0.54, 0.30, 0.17), roughness=0.84) | smooth(35) | group("Cattle_Shed")
+
+# Fodder rack under right eave + stacked ground hay sheaves with rope bands
+_rack_pole = cyl(0.032, 2.15, segs=8, axis="y") | move(1.80, -0.15, 0.98)
+_rack_tie1 = cyl(0.018, 0.45, segs=6) | align_z0(0.98) | move(1.80, -0.95, 0.0)
+_rack_tie2 = cyl(0.018, 0.45, segs=6) | align_z0(0.98) | move(1.80,  0.65, 0.0)
+shed_fodder_rack = (_rack_pole | add(_rack_tie1) | add(_rack_tie2)) | mat("rack_wood", color=(0.38, 0.27, 0.17), roughness=0.85) | flat() | group("Cattle_Shed")
+
+_sheaf = cyl(0.21, 0.72, segs=10, axis="y") | deform("noise", amount=0.025, scale=4.0, seed=3) | mat("golden_hay", color=(0.80, 0.66, 0.34), roughness=0.94) | flat()
+_sheaf_pts = [
+  (1.88, -0.58, 1.18),
+  (1.88,  0.22, 1.18),
+  (1.88, -0.45, 0.35),
+  (1.88,  0.35, 0.35),
+  (1.85, -0.05, 0.68),
+]
+shed_fodder_sheaves = inst(_sheaf, at=_sheaf_pts, rot=[(0, 0, 6), (0, 0, -5), (0, 0, 8), (0, 0, -6), (0, 0, 3)], group="Cattle_Shed", name="shed_fodder")
+
+# Wooden feed trough & woven basket + ladder along right front
+_trough_outer = box(0.46, 0.88, 0.26) | align_z0(0.14)
+_trough_inner = box(0.34, 0.76, 0.20) | align_z0(0.22)
+shed_trough = (_trough_outer | cut(_trough_inner)) | move(-1.35, 1.68, 0.0) | mat("trough_wood", color=(0.44, 0.31, 0.20), roughness=0.86) | flat() | group("Cattle_Shed")
+
+shed_basket = revolve([
+  (0.00, 0.00), (0.14, 0.00), (0.22, 0.38), (0.20, 0.38), (0.12, 0.03), (0.00, 0.03)
+], segs=12) | align_z0(0.14) | move(1.78, 0.92, 0.0) | mat("shed_basket", color=(0.68, 0.52, 0.32), roughness=0.88) | flat() | group("Cattle_Shed")

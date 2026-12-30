@@ -41,6 +41,13 @@ export class HeritageUI {
     this.soundLabel = document.getElementById('sound-toggle-label');
 
     this.arrivalOverlay = document.getElementById('arrival-overlay');
+    this.arrivalCard = document.getElementById('arrival-card');
+    this.arrivalMinimizeBtn = document.getElementById('arrival-minimize-btn');
+    this.arrivalCloseBtn = document.getElementById('arrival-close-btn');
+    this.arrivalDock = document.getElementById('arrival-dock');
+    this.arrivalExpandBtn = document.getElementById('arrival-expand-btn');
+    this.arrivalDockEnterBtn = document.getElementById('arrival-dock-enter-btn');
+    this.arrivalReopenBtn = document.getElementById('arrival-reopen-btn');
     this.enterCourtyardBtn = document.getElementById('enter-courtyard-btn');
 
     this.sectionBanner = document.getElementById('section-banner');
@@ -114,6 +121,11 @@ export class HeritageUI {
       this.goToSection('arrival');
     });
     this.enterCourtyardBtn.addEventListener('click', () => this.goToSection('courtyard'));
+    this.arrivalMinimizeBtn.addEventListener('click', () => this._setArrivalCardState('minimized'));
+    this.arrivalCloseBtn.addEventListener('click', () => this._setArrivalCardState('closed'));
+    this.arrivalExpandBtn.addEventListener('click', () => this._setArrivalCardState('open'));
+    this.arrivalReopenBtn.addEventListener('click', () => this._setArrivalCardState('open'));
+    this.arrivalDockEnterBtn.addEventListener('click', () => this.goToSection('courtyard'));
 
     this.prevSectionBtn.addEventListener('click', () => {
       const idx = Math.max(0, this.currentSectionIdx - 1);
@@ -160,6 +172,12 @@ export class HeritageUI {
         this.closeHotspotCard();
       } else if (e.key === 'Escape' && this.menuList.classList.contains('is-open')) {
         this._closeMobileMenu();
+      } else if (
+        e.key === 'Escape' &&
+        SECTIONS[this.currentSectionIdx]?.id === 'arrival' &&
+        !this.arrivalCard.hidden
+      ) {
+        this._setArrivalCardState('closed');
       }
     });
   }
@@ -257,6 +275,16 @@ export class HeritageUI {
     this.mobileMenuBtn.setAttribute('aria-expanded', 'false');
   }
 
+  _setArrivalCardState(mode) {
+    const isOpen = mode === 'open';
+    const isMinimized = mode === 'minimized';
+    const isClosed = mode === 'closed';
+    this.arrivalCard.hidden = !isOpen;
+    this.arrivalDock.hidden = !isMinimized;
+    this.arrivalReopenBtn.hidden = !isClosed;
+    this.arrivalOverlay.classList.toggle('is-free-view', !isOpen);
+  }
+
   markReady() {
     this.appShell.classList.add('is-ready');
   }
@@ -295,6 +323,9 @@ export class HeritageUI {
     }
 
     this.arrivalOverlay.hidden = sec.id !== 'arrival';
+    if (sec.id === 'arrival') {
+      this._setArrivalCardState('open');
+    }
     this.aipanOverlay.hidden = sec.id !== 'aipan';
     this.closingOverlay.hidden = sec.id !== 'closing';
     this.sectionBanner.hidden = sec.id === 'arrival' || sec.id === 'aipan' || sec.id === 'closing';

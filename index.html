@@ -123,7 +123,27 @@
         class="arrival-overlay"
         aria-labelledby="arrival-heading"
       >
-        <div class="arrival-card">
+        <div id="arrival-card" class="arrival-card">
+          <div class="arrival-window-controls">
+            <button
+              type="button"
+              id="arrival-minimize-btn"
+              class="icon-close-btn icon-close-btn--sm"
+              aria-label="Minimize welcome card"
+              title="Minimize to explore 3D view"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              id="arrival-close-btn"
+              class="icon-close-btn icon-close-btn--sm"
+              aria-label="Close welcome card"
+              title="Close welcome card"
+            >
+              ✕
+            </button>
+          </div>
           <p class="arrival-kicker" lang="hi">पहाड़ी स्थापत्य एवं लोक जीवन</p>
           <h1 id="arrival-heading" class="arrival-title">Kumaoni House Heritage Explorer</h1>
           <div class="aipan-divider" aria-hidden="true"></div>
@@ -139,6 +159,25 @@
           </div>
           <p class="arrival-hint">Drag to orbit · Scroll to zoom · Tab to navigate hotspots</p>
         </div>
+
+        <!-- Compact dock shown when Arrival card is minimized -->
+        <div id="arrival-dock" class="arrival-dock" hidden aria-label="3D exploration controls">
+          <span class="arrival-dock-note">Drag to orbit · Scroll to zoom</span>
+          <button type="button" id="arrival-expand-btn" class="ghost-btn">Show card</button>
+          <button type="button" id="arrival-dock-enter-btn" class="primary-cta primary-cta--sm">
+            Enter courtyard →
+          </button>
+        </div>
+
+        <!-- Discreet single pill when Arrival card is closed -->
+        <button
+          type="button"
+          id="arrival-reopen-btn"
+          class="control-pill arrival-reopen-pill"
+          hidden
+        >
+          Show welcome card
+        </button>
       </section>
 
       <!-- Section Context Banner (Active during Courtyard, House, Inside, Village) -->
