@@ -4,24 +4,26 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { HOTSPOTS, SECTIONS } from '../data/heritageData.js';
 
+const BASE = import.meta.env.BASE_URL || './';
+
 const MODEL_PLACEMENTS = {
   // Courtyard models (Section 2)
   okhli: {
-    url: '/models/okhli_and_musal.glb',
+    url: `${BASE}models/okhli_and_musal.glb`,
     group: 'courtyard',
     pos: [-3.05, 0.02, 2.25],
     rotY: 0.35,
     scale: 1,
   },
   quern: {
-    url: '/models/hand_quern.glb',
+    url: `${BASE}models/hand_quern.glb`,
     group: 'courtyard',
     pos: [1.85, 0.02, 2.45],
     rotY: -0.4,
     scale: 1,
   },
   tulsi: {
-    url: '/models/tulsi_planter.glb',
+    url: `${BASE}models/tulsi_planter.glb`,
     group: 'courtyard',
     pos: [2.95, 0.02, 1.95],
     rotY: -0.15,
@@ -29,14 +31,14 @@ const MODEL_PLACEMENTS = {
   },
   // Interior models (Section 4)
   chulha: {
-    url: '/models/chulha.glb',
+    url: `${BASE}models/chulha.glb`,
     group: 'inside',
     pos: [-0.85, 0.0, -0.55],
     rotY: 0.25,
     scale: 1,
   },
   household_set: {
-    url: '/models/household_set.glb',
+    url: `${BASE}models/household_set.glb`,
     group: 'inside',
     pos: [0.95, 0.0, -0.4],
     rotY: -0.3,
@@ -44,21 +46,21 @@ const MODEL_PLACEMENTS = {
   },
   // Village models (Section 5)
   cattle_shed: {
-    url: '/models/cattle_shed.glb',
+    url: `${BASE}models/cattle_shed.glb`,
     group: 'village',
     pos: [-7.6, -0.65, 3.8],
     rotY: 2.65,
     scale: 1,
   },
   naula: {
-    url: '/models/naula.glb',
+    url: `${BASE}models/naula.glb`,
     group: 'village',
     pos: [7.6, -0.65, 3.8],
     rotY: -2.65,
     scale: 1,
   },
   terraced_fields: {
-    url: '/models/terraced_fields.glb',
+    url: `${BASE}models/terraced_fields.glb`,
     group: 'village',
     pos: [0, -0.45, 7.2],
     rotY: Math.PI,
@@ -66,8 +68,10 @@ const MODEL_PLACEMENTS = {
   },
 };
 
-// Swatch columns x=39..43 in PaletteBaseColor.png correspond to doors, tibari shutters, and window frames.
+// Palette overrides matching traditional Kumaoni blue woodwork & weathered pathal slate stone
 const KUMAONI_BLUE_HEX = '#2a6aa5';
+const PATHAL_SLATE_DARK_HEX = '#4c5158';
+const PATHAL_SLATE_WARM_HEX = '#68645d';
 
 export class HeritageStage {
   constructor({ canvas, hotspotLayer, onHotspotSelect, onLoadingChange }) {
@@ -248,12 +252,12 @@ export class HeritageStage {
 
   _initLoaders() {
     const draco = new DRACOLoader();
-    draco.setDecoderPath('/draco/');
+    draco.setDecoderPath(`${BASE}draco/`);
     this.gltfLoader = new GLTFLoader();
     this.gltfLoader.setDRACOLoader(draco);
   }
 
-  _restoreKumaoniBluePalette(material) {
+  _restoreHousePalette(material) {
     const tex = material.map;
     if (!tex || !tex.image) return;
 
@@ -266,9 +270,17 @@ export class HeritageStage {
     const ctx = canvas.getContext('2d');
     ctx.drawImage(img, 0, 0, w, h);
 
-    // Repaint the washed-out door/tibari swatch (x=39..43) to authentic Kumaoni blue
+    // Repaint door/tibari woodwork swatch (x=39..43) to authentic Kumaoni blue
     ctx.fillStyle = KUMAONI_BLUE_HEX;
     ctx.fillRect(39, 0, 5, h);
+
+    // Repaint roof slab swatch (x=104..108) to natural dark pathal slate stone
+    ctx.fillStyle = PATHAL_SLATE_DARK_HEX;
+    ctx.fillRect(104, 0, 5, h);
+
+    // Dedicated warm weathered slate-stone swatch (x=114..119) for alternating roof slabs
+    ctx.fillStyle = PATHAL_SLATE_WARM_HEX;
+    ctx.fillRect(114, 0, 6, h);
 
     const patched = new THREE.CanvasTexture(canvas);
     patched.colorSpace = THREE.SRGBColorSpace;
@@ -283,10 +295,32 @@ export class HeritageStage {
     material.needsUpdate = true;
   }
 
+  _remapRoofStoneVariations(mesh) {
+    const pos = mesh.geometry?.attributes?.position;
+    const uv = mesh.geometry?.attributes?.uv;
+    if (!pos || !uv) return;
+
+    let changed = false;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const uCol = Math.round(uv.getX(i) * 128);
+      // Only target alternating roof slabs above the eave frieze (keep lower lime walls untouched)
+      if (y >= 4.62 && Math.abs(x) < 5.5 && z > -6.0 && z < 1.3 && uCol >= 92 && uCol <= 96) {
+        uv.setX(i, 116.5 / 128);
+        changed = true;
+      }
+    }
+    if (changed) {
+      uv.needsUpdate = true;
+    }
+  }
+
   async initBaseHouse() {
     this.onLoadingChange?.(true, 'Loading Kumaoni house…');
     try {
-      const gltf = await this._loadGLB('/models/kumaoni_house.glb');
+      const gltf = await this._loadGLB(`${BASE}models/kumaoni_house.glb`);
       if (gltf) {
         const houseRoot = gltf.scene;
         houseRoot.name = 'kumaoni_house_root';
@@ -294,9 +328,12 @@ export class HeritageStage {
         const patchedMaterials = new Set();
         houseRoot.traverse((child) => {
           if (child.isMesh) {
-            // Only cast shadows from structural walls/roof/steps to keep shadow pass fast
             child.castShadow = true;
             child.receiveShadow = true;
+
+            if (child.name.includes('Almora_Copper_Gagri_And_Lota')) {
+              this._remapRoofStoneVariations(child);
+            }
 
             const mats = Array.isArray(child.material) ? child.material : [child.material];
             for (const mat of mats) {
@@ -304,7 +341,7 @@ export class HeritageStage {
               patchedMaterials.add(mat);
 
               if (mat.name === 'PaletteMaterial001') {
-                this._restoreKumaoniBluePalette(mat);
+                this._restoreHousePalette(mat);
               } else if (mat.name === 'PaletteMaterial002') {
                 mat.emissive = new THREE.Color('#ffaa3b');
                 mat.emissiveIntensity = 0.08;
