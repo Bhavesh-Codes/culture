@@ -1,23 +1,25 @@
 /**
  * Interactive Aipan Tracing Studio (Section 6)
- * Allows mouse, touch, stylus, and keyboard demo tracing of rice-paste (biswar)
- * motifs on a geru-red ochre surface.
+ * Pairs mouse/touch biswar-on-geru tracing with real archival Aipan photographs.
  */
+
+const BASE = import.meta.env.BASE_URL || './';
 
 const MOTIFS = {
   vasudhara: {
     name: 'Vasudhara (वसुधारा)',
-    desc: 'Flowing vertical and arched lines paired with sacred dots — drawn on thresholds and shrine walls to welcome abundance and steady grace.',
+    desc: 'Flowing vertical and arched lines paired with sacred dots — painted on thresholds and shrine walls with rice paste (biswar).',
+    refImg: `${BASE}media/images/aipan_design.jpg`,
+    refAlt: 'Real traditional Kumaoni Aipan threshold border and sacred footprints in white rice paste on geru red',
+    refCaption: 'Real Kumaoni threshold Aipan in biswar on geru (CC BY-SA 4.0, Wikimedia Commons).',
     buildGuides(size) {
       const m = size * 0.14;
       const w = size - m * 2;
       const cols = 5;
       const paths = [];
       const dots = [];
-      // Top & bottom border lines
       paths.push([[m, m], [size - m, m]]);
       paths.push([[m, size - m], [size - m, size - m]]);
-      // Vertical pillars and hanging garland arcs
       for (let i = 0; i <= cols; i++) {
         const x = m + (w / cols) * i;
         paths.push([[x, m + 18], [x, size - m - 18]]);
@@ -41,14 +43,16 @@ const MOTIFS = {
   },
   chowk: {
     name: 'Ashtadal Kamal Chowk (अष्टदल कमल)',
-    desc: 'An eight-petalled geometric lotus framed by concentric threshold squares and protective corner triangles.',
+    desc: 'An eight-petalled geometric lotus framed by concentric squares and protective triangles — drawn in courtyards and beside the tulsi.',
+    refImg: `${BASE}media/images/aipan_folk.jpg`,
+    refAlt: 'Real Kumaoni Aipan lotus chowk painted on a courtyard floor beside a geru-washed tulsi pot',
+    refCaption: 'Real Kumaoni courtyard Aipan chowk beside a tulsi planter (CC BY-SA 4.0, Wikimedia Commons).',
     buildGuides(size) {
       const c = size / 2;
       const rOuter = size * 0.36;
       const rInner = size * 0.14;
       const paths = [];
       const dots = [];
-      // Outer square frame
       const sq = size * 0.38;
       paths.push([
         [c - sq, c - sq],
@@ -57,14 +61,12 @@ const MOTIFS = {
         [c - sq, c + sq],
         [c - sq, c - sq],
       ]);
-      // Inner circle
       const circle = [];
       for (let i = 0; i <= 32; i++) {
         const a = (i / 32) * Math.PI * 2;
         circle.push([c + Math.cos(a) * rInner, c + Math.sin(a) * rInner]);
       }
       paths.push(circle);
-      // 8 lotus petals / rays
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
         const aL = a - 0.18;
@@ -82,7 +84,10 @@ const MOTIFS = {
   },
   border: {
     name: 'Kholi Triangle Border (ऐपण पट्टी)',
-    desc: 'Alternating pointed triangles with central dots between crisp double parallel bands — echoing the entry step border on the house.',
+    desc: 'Alternating pointed triangles with central dots between crisp parallel bands — echoing the entry step border on the house.',
+    refImg: `${BASE}media/images/aipan_border.jpg`,
+    refAlt: 'White biswar rice-paste Aipan geometric triangle border on geru red threshold steps',
+    refCaption: 'Archival plate: Hand-painted Aipan border along geru-washed kholi entry steps.',
     buildGuides(size) {
       const m = size * 0.1;
       const yTop = size * 0.3;
@@ -117,8 +122,8 @@ export class AipanCanvas {
     canvas,
     motifNameEl,
     motifDescEl,
-    coveragePctEl,
-    coverageFillEl,
+    refImgEl,
+    refCaptionEl,
     guideBtn,
     demoBtn,
     undoBtn,
@@ -129,8 +134,8 @@ export class AipanCanvas {
     this.ctx = canvas.getContext('2d');
     this.motifNameEl = motifNameEl;
     this.motifDescEl = motifDescEl;
-    this.coveragePctEl = coveragePctEl;
-    this.coverageFillEl = coverageFillEl;
+    this.refImgEl = refImgEl;
+    this.refCaptionEl = refCaptionEl;
     this.guideBtn = guideBtn;
     this.demoBtn = demoBtn;
     this.undoBtn = undoBtn;
@@ -144,7 +149,6 @@ export class AipanCanvas {
     this.activeStroke = null;
     this.isDrawing = false;
     this.demoAnimId = null;
-    this.samplePoints = [];
 
     this._bindEvents();
     this.setMotif('vasudhara');
@@ -160,7 +164,7 @@ export class AipanCanvas {
     this.guideBtn.addEventListener('click', () => {
       this.showGuide = !this.showGuide;
       this.guideBtn.setAttribute('aria-pressed', String(this.showGuide));
-      this.guideBtn.textContent = this.showGuide ? 'Guide: Shown' : 'Guide: Hidden';
+      this.guideBtn.textContent = this.showGuide ? 'Guide: On' : 'Guide: Off';
       this.render();
     });
 
@@ -168,14 +172,12 @@ export class AipanCanvas {
       this._cancelDemo();
       this.strokes.pop();
       this.render();
-      this._updateCoverage();
     });
 
     this.clearBtn.addEventListener('click', () => {
       this._cancelDemo();
       this.strokes = [];
       this.render();
-      this._updateCoverage();
     });
 
     this.demoBtn.addEventListener('click', () => {
@@ -206,7 +208,6 @@ export class AipanCanvas {
       if (!this.isDrawing) return;
       this.isDrawing = false;
       this.activeStroke = null;
-      this._updateCoverage();
     };
 
     this.canvas.addEventListener('pointerup', endStroke);
@@ -230,10 +231,16 @@ export class AipanCanvas {
 
     const motif = MOTIFS[this.motifKey];
     this.guides = motif.buildGuides(this.size);
-    this._buildSamplePoints();
 
     this.motifNameEl.textContent = motif.name;
     this.motifDescEl.textContent = motif.desc;
+    if (this.refImgEl) {
+      this.refImgEl.src = motif.refImg;
+      this.refImgEl.alt = motif.refAlt;
+    }
+    if (this.refCaptionEl) {
+      this.refCaptionEl.textContent = motif.refCaption;
+    }
     this.tabButtons.forEach((btn) => {
       const active = btn.dataset.motif === this.motifKey;
       btn.classList.toggle('is-active', active);
@@ -241,48 +248,6 @@ export class AipanCanvas {
     });
 
     this.render();
-    this._updateCoverage();
-  }
-
-  _buildSamplePoints() {
-    this.samplePoints = [];
-    for (const path of this.guides.paths) {
-      for (let i = 0; i < path.length - 1; i++) {
-        const [x0, y0] = path[i];
-        const [x1, y1] = path[i + 1];
-        const dist = Math.hypot(x1 - x0, y1 - y0);
-        const steps = Math.max(1, Math.floor(dist / 14));
-        for (let s = 0; s <= steps; s++) {
-          const t = s / steps;
-          this.samplePoints.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]);
-        }
-      }
-    }
-    for (const d of this.guides.dots) {
-      this.samplePoints.push(d);
-    }
-  }
-
-  _updateCoverage() {
-    if (!this.samplePoints.length) return;
-    let hit = 0;
-    const tol = 20;
-    for (const [sx, sy] of this.samplePoints) {
-      let covered = false;
-      for (const stroke of this.strokes) {
-        for (const [px, py] of stroke) {
-          if (Math.hypot(px - sx, py - sy) <= tol) {
-            covered = true;
-            break;
-          }
-        }
-        if (covered) break;
-      }
-      if (covered) hit++;
-    }
-    const pct = Math.min(100, Math.round((hit / this.samplePoints.length) * 100));
-    this.coveragePctEl.textContent = `${pct}%`;
-    this.coverageFillEl.style.width = `${pct}%`;
   }
 
   _cancelDemo() {
@@ -318,12 +283,11 @@ export class AipanCanvas {
     const step = () => {
       if (sIdx >= queue.length) {
         this.demoAnimId = null;
-        this._updateCoverage();
         return;
       }
       if (pIdx === 0) this.strokes.push([]);
       const src = queue[sIdx];
-      const chunk = 3;
+      const chunk = 4;
       for (let k = 0; k < chunk && pIdx < src.length; k++, pIdx++) {
         this.strokes[this.strokes.length - 1].push(src[pIdx]);
       }
@@ -332,7 +296,6 @@ export class AipanCanvas {
         pIdx = 0;
       }
       this.render();
-      this._updateCoverage();
       this.demoAnimId = requestAnimationFrame(step);
     };
     this.demoAnimId = requestAnimationFrame(step);
@@ -342,19 +305,16 @@ export class AipanCanvas {
     const ctx = this.ctx;
     const s = this.size;
 
-    // Geru ochre wash background with subtle earthy vignette
     const grad = ctx.createRadialGradient(s * 0.5, s * 0.5, s * 0.1, s * 0.5, s * 0.5, s * 0.72);
     grad.addColorStop(0, '#9c3827');
     grad.addColorStop(1, '#7a2618');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, s, s);
 
-    // Subtle geru frame border
     ctx.strokeStyle = 'rgba(244, 241, 232, 0.28)';
     ctx.lineWidth = 2;
     ctx.strokeRect(14, 14, s - 28, s - 28);
 
-    // Faint dotted guide
     if (this.showGuide && this.guides) {
       ctx.save();
       ctx.strokeStyle = 'rgba(244, 241, 232, 0.34)';
@@ -381,7 +341,6 @@ export class AipanCanvas {
       ctx.restore();
     }
 
-    // User biswar (rice-paste) strokes
     ctx.save();
     ctx.strokeStyle = '#f6f2e7';
     ctx.fillStyle = '#f6f2e7';

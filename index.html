@@ -8,6 +8,43 @@
       name="description"
       content="An interactive 3D heritage explorer of a traditional Kumaoni stone-and-deodar house, courtyard, interior hearth, village commons, and Aipan art."
     />
+    <!-- Critical inline boot styles prevent any flash of unstyled HTML before JS/CSS mounts -->
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #d7e4ec;
+      }
+      .app-shell:not(.is-ready) > :not(.boot-curtain) {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .boot-curtain {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.65rem;
+        background: #f4f1e8;
+        color: #4a3525;
+        font-family: Georgia, serif;
+        transition: opacity 0.28s ease;
+      }
+      .app-shell.is-ready .boot-curtain {
+        opacity: 0;
+        pointer-events: none;
+      }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -19,6 +56,11 @@
     <a class="skip-link" href="#main-stage">Skip to 3D explorer</a>
 
     <div id="app" class="app-shell" data-time="day" data-section="arrival">
+      <div id="boot-curtain" class="boot-curtain" aria-live="polite">
+        <span style="font-size: 0.9rem; color: #8e3122;">कुमाऊँनी बाखली</span>
+        <strong style="font-size: 1.3rem;">Loading Kumaoni House Heritage Explorer…</strong>
+      </div>
+
       <!-- WebGL Canvas Container -->
       <main id="main-stage" class="stage-container" tabindex="-1" aria-label="3D Heritage Scene">
         <canvas id="heritage-canvas" aria-label="Interactive 3D view of the Kumaoni house"></canvas>
@@ -157,13 +199,44 @@
             <figcaption id="card-photo-caption" class="media-caption"></figcaption>
           </figure>
 
-          <!-- Field Soundscape Audio Player -->
+          <!-- Custom Responsive Museum Audio Player -->
           <div class="media-card audio-card">
             <div class="audio-header-row">
               <span class="media-badge">Field Audio</span>
               <span id="card-audio-label" class="audio-label"></span>
             </div>
-            <audio id="card-audio-player" class="card-audio-player" controls preload="none"></audio>
+            <div class="museum-audio-player" role="region" aria-label="Field audio player">
+              <button
+                type="button"
+                id="audio-play-btn"
+                class="audio-play-btn"
+                aria-label="Play field audio"
+                aria-pressed="false"
+              >
+                ▶
+              </button>
+              <input
+                type="range"
+                id="audio-seek"
+                class="audio-seek"
+                min="0"
+                max="100"
+                value="0"
+                step="0.5"
+                aria-label="Seek audio position"
+              />
+              <span id="audio-time" class="audio-time">0:00 / 0:00</span>
+              <button
+                type="button"
+                id="audio-mute-btn"
+                class="audio-mute-btn"
+                aria-label="Mute audio"
+                aria-pressed="false"
+                title="Mute or unmute"
+              >
+                🔊
+              </button>
+            </div>
           </div>
         </div>
 
@@ -174,7 +247,7 @@
         </div>
       </aside>
 
-      <!-- Section 6: Aipan Corner Interactive Overlay -->
+      <!-- Section 6: Aipan Corner (Redesigned with Real Aipan Gallery & Clean Tracing Slate) -->
       <section
         id="aipan-overlay"
         class="aipan-overlay"
@@ -185,7 +258,7 @@
           <div class="aipan-panel-header">
             <div>
               <p class="card-devanagari" lang="hi">ऐपण कोना · Aipan Corner</p>
-              <h2 id="aipan-heading" class="aipan-title">Trace a Traditional Motif</h2>
+              <h2 id="aipan-heading" class="aipan-title">Trace &amp; Explore Real Aipan</h2>
             </div>
             <div class="aipan-motif-tabs" role="tablist" aria-label="Choose Aipan motif">
               <button type="button" class="motif-tab is-active" data-motif="vasudhara" role="tab" aria-selected="true">
@@ -195,7 +268,7 @@
                 Ashtadal Chowk
               </button>
               <button type="button" class="motif-tab" data-motif="border" role="tab" aria-selected="false">
-                Triangle Border
+                Kholi Border
               </button>
             </div>
           </div>
@@ -210,26 +283,9 @@
                 height="520"
                 aria-label="Aipan tracing slate: draw white rice-paste strokes over the geru red surface"
               ></canvas>
-              <p class="aipan-canvas-hint">
-                Trace along the faint guide with mouse, finger, or touch. Use keyboard buttons below for guided stroke preview.
-              </p>
-            </div>
-
-            <div class="aipan-sidebar">
-              <h3 id="aipan-motif-name" class="aipan-motif-name"></h3>
-              <p id="aipan-motif-desc" class="aipan-motif-desc"></p>
-              <div class="aipan-progress-box">
-                <div class="aipan-progress-head">
-                  <span>Guide coverage</span>
-                  <span id="aipan-coverage-pct">0%</span>
-                </div>
-                <div class="aipan-progress-track">
-                  <div id="aipan-coverage-fill" class="aipan-progress-fill"></div>
-                </div>
-              </div>
               <div class="aipan-tools">
                 <button type="button" id="aipan-guide-btn" class="ghost-btn" aria-pressed="true">
-                  Guide: Shown
+                  Guide: On
                 </button>
                 <button type="button" id="aipan-demo-btn" class="ghost-btn">
                   Trace Demo
@@ -238,9 +294,26 @@
                   Undo
                 </button>
                 <button type="button" id="aipan-clear-btn" class="ghost-btn">
-                  Clear Slate
+                  Clear
                 </button>
               </div>
+            </div>
+
+            <div class="aipan-sidebar">
+              <h3 id="aipan-motif-name" class="aipan-motif-name"></h3>
+              <p id="aipan-motif-desc" class="aipan-motif-desc"></p>
+
+              <figure class="aipan-ref-figure">
+                <img
+                  id="aipan-ref-img"
+                  class="aipan-ref-img"
+                  src=""
+                  alt=""
+                  loading="lazy"
+                />
+                <figcaption id="aipan-ref-caption" class="media-caption"></figcaption>
+              </figure>
+
               <div class="aipan-next-row">
                 <button type="button" id="aipan-prev-sec-btn" class="ghost-btn">← Village</button>
                 <button type="button" id="aipan-next-sec-btn" class="primary-cta primary-cta--sm">
@@ -252,7 +325,7 @@
         </div>
       </section>
 
-      <!-- Section 7: Closing & Credits Overlay -->
+      <!-- Section 7: Closing Overlay (Clean, Compact, No Scrollbar) -->
       <section
         id="closing-overlay"
         class="closing-overlay"
@@ -264,46 +337,14 @@
           <h2 id="closing-heading" class="closing-title">As Evening Settles</h2>
           <div class="aipan-divider aipan-divider--sm" aria-hidden="true"></div>
           <p class="closing-lead">
-            Warm oil-lamp light glows behind the carved deodar <em>tibari</em> windows as cattle
-            return to the lower <em>goth</em> and smoke rises gently from the hearth.
+            Warm lamp light glows behind the carved Kumaoni blue <em>tibari</em> windows as dusk settles across the hills.
           </p>
-
           <div class="closing-actions-row">
-            <button type="button" id="closing-replay-dusk-btn" class="ghost-btn">
-              Replay Day → Evening Transition
+            <button type="button" id="closing-prev-btn" class="ghost-btn">← Back to Aipan</button>
+            <button type="button" id="closing-replay-dusk-btn" class="ghost-btn">Replay Dusk</button>
+            <button type="button" id="closing-restart-btn" class="primary-cta primary-cta--sm">
+              Return to Start
             </button>
-            <button type="button" id="closing-restart-btn" class="ghost-btn">
-              Return to Arrival
-            </button>
-          </div>
-
-          <div class="credits-grid">
-            <div class="credits-block">
-              <h3>Sources &amp; Cultural References</h3>
-              <ul>
-                <li>
-                  <strong>Vernacular Architecture &amp; Bakhlis:</strong>
-                  Documented Kumaoni stone-and-deodar construction practices (<em>bakhli</em> row-housing, carved <em>tibari</em> verandahs, and overlapping <em>pathal</em> slate roofs) surveyed by INTACH Uttarakhand &amp; IGNCA Himalayan heritage archives.
-                </li>
-                <li>
-                  <strong>Sacred Springs &amp; Folk Art:</strong>
-                  Traditional subterranean spring shrines (<em>naula</em>) and ceremonial <em>biswar</em>-on-<em>geru</em> Aipan floor and <em>kholi</em> threshold motifs of Kumaon, Uttarakhand.
-                </li>
-                <li>
-                  <strong>Archival Plates &amp; Acoustic Field Clips:</strong>
-                  Curated archival-style documentary plates generated for each stop, paired with synthesized acoustic field soundscapes in <code>public/media/</code>.
-                </li>
-              </ul>
-            </div>
-
-            <div class="credits-block">
-              <h3>3D Scene &amp; Craft</h3>
-              <ul>
-                <li><strong>Main House Asset:</strong> <code>kumaoni_house.glb</code> (with carved <em>tibari</em>, slate roof, <em>kholi</em> steps &amp; Aipan risers)</li>
-                <li><strong>Heritage Props &amp; Village Assets:</strong> Custom low-poly GLBs sculpted in Sculta to match house scale and palette</li>
-                <li><strong>Interactive Engine:</strong> Three.js WebGL with lazy-loaded section assets &amp; HTML5 Canvas Aipan studio</li>
-              </ul>
-            </div>
           </div>
         </div>
       </section>

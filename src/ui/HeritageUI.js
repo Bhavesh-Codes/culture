@@ -1,5 +1,12 @@
 import { HOTSPOTS, SECTIONS } from '../data/heritageData.js';
 
+function formatSeconds(sec) {
+  if (!Number.isFinite(sec) || sec < 0) return '0:00';
+  const mins = Math.floor(sec / 60);
+  const secs = Math.floor(sec % 60);
+  return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+}
+
 export class HeritageUI {
   constructor({ stage, audio, aipan }) {
     this.stage = stage;
@@ -8,10 +15,17 @@ export class HeritageUI {
 
     this.currentSectionIdx = 0;
     this.activeHotspotId = null;
+    this.duskTimer = null;
+
+    // Dedicated field audio player instance (prevents native <audio> range abort spam)
+    this.fieldAudio = new Audio();
+    this.fieldAudio.preload = 'metadata';
+    this.isSeeking = false;
 
     this._cacheElements();
     this._buildSectionMenu();
     this._bindEvents();
+    this._bindAudioPlayerEvents();
     this.goToSection('arrival', { skipStage: true });
   }
 
@@ -49,7 +63,12 @@ export class HeritageUI {
     this.cardPhotoImg = document.getElementById('card-photo-img');
     this.cardPhotoCaption = document.getElementById('card-photo-caption');
     this.cardAudioLabel = document.getElementById('card-audio-label');
-    this.cardAudioPlayer = document.getElementById('card-audio-player');
+
+    this.audioPlayBtn = document.getElementById('audio-play-btn');
+    this.audioSeek = document.getElementById('audio-seek');
+    this.audioTime = document.getElementById('audio-time');
+    this.audioMuteBtn = document.getElementById('audio-mute-btn');
+
     this.cardCounter = document.getElementById('card-counter');
     this.cardCloseBtn = document.getElementById('card-close-btn');
     this.cardPrevBtn = document.getElementById('card-prev-btn');
@@ -60,6 +79,7 @@ export class HeritageUI {
     this.aipanNextBtn = document.getElementById('aipan-next-sec-btn');
 
     this.closingOverlay = document.getElementById('closing-overlay');
+    this.closingPrevBtn = document.getElementById('closing-prev-btn');
     this.closingReplayBtn = document.getElementById('closing-replay-dusk-btn');
     this.closingRestartBtn = document.getElementById('closing-restart-btn');
   }
@@ -89,7 +109,10 @@ export class HeritageUI {
       this.mobileMenuBtn.setAttribute('aria-expanded', String(open));
     });
 
-    this.brandHomeBtn.addEventListener('click', () => this.goToSection('arrival'));
+    this.brandHomeBtn.addEventListener('click', () => {
+      this.setTimeMode('day');
+      this.goToSection('arrival');
+    });
     this.enterCourtyardBtn.addEventListener('click', () => this.goToSection('courtyard'));
 
     this.prevSectionBtn.addEventListener('click', () => {
@@ -120,9 +143,12 @@ export class HeritageUI {
     this.aipanPrevBtn.addEventListener('click', () => this.goToSection('village'));
     this.aipanNextBtn.addEventListener('click', () => this.goToSection('closing'));
 
-    this.closingReplayBtn.addEventListener('click', () => {
+    this.closingPrevBtn.addEventListener('click', () => {
       this.setTimeMode('day');
-      setTimeout(() => this.setTimeMode('evening'), 450);
+      this.goToSection('aipan');
+    });
+    this.closingReplayBtn.addEventListener('click', () => {
+      this._scheduleClosingDusk();
     });
     this.closingRestartBtn.addEventListener('click', () => {
       this.setTimeMode('day');
@@ -138,9 +164,101 @@ export class HeritageUI {
     });
   }
 
+  _bindAudioPlayerEvents() {
+    this.audioPlayBtn.addEventListener('click', async () => {
+      if (!this.fieldAudio.src) return;
+      if (this.fieldAudio.paused) {
+        try {
+          await this.fieldAudio.play();
+        } catch (err) {
+          console.warn('Audio playback blocked:', err);
+        }
+      } else {
+        this.fieldAudio.pause();
+      }
+    });
+
+    this.audioMuteBtn.addEventListener('click', () => {
+      this.fieldAudio.muted = !this.fieldAudio.muted;
+      this.audioMuteBtn.setAttribute('aria-pressed', String(this.fieldAudio.muted));
+      this.audioMuteBtn.textContent = this.fieldAudio.muted ? '🔇' : '🔊';
+    });
+
+    this.audioSeek.addEventListener('input', () => {
+      this.isSeeking = true;
+      const dur = this.fieldAudio.duration || 0;
+      const previewSec = (Number(this.audioSeek.value) / 100) * dur;
+      this.audioTime.textContent = `${formatSeconds(previewSec)} / ${formatSeconds(dur)}`;
+    });
+
+    this.audioSeek.addEventListener('change', () => {
+      const dur = this.fieldAudio.duration || 0;
+      if (dur > 0) {
+        this.fieldAudio.currentTime = (Number(this.audioSeek.value) / 100) * dur;
+      }
+      this.isSeeking = false;
+    });
+
+    this.fieldAudio.addEventListener('loadedmetadata', () => {
+      const dur = this.fieldAudio.duration || 0;
+      this.audioTime.textContent = `0:00 / ${formatSeconds(dur)}`;
+    });
+
+    this.fieldAudio.addEventListener('timeupdate', () => {
+      if (this.isSeeking) return;
+      const dur = this.fieldAudio.duration || 0;
+      const cur = this.fieldAudio.currentTime || 0;
+      this.audioSeek.value = dur > 0 ? String((cur / dur) * 100) : '0';
+      this.audioTime.textContent = `${formatSeconds(cur)} / ${formatSeconds(dur)}`;
+    });
+
+    this.fieldAudio.addEventListener('play', () => {
+      this.audioPlayBtn.textContent = '❚❚';
+      this.audioPlayBtn.setAttribute('aria-pressed', 'true');
+      this.audioPlayBtn.setAttribute('aria-label', 'Pause field audio');
+    });
+
+    const resetPlayIcon = () => {
+      this.audioPlayBtn.textContent = '▶';
+      this.audioPlayBtn.setAttribute('aria-pressed', 'false');
+      this.audioPlayBtn.setAttribute('aria-label', 'Play field audio');
+    };
+    this.fieldAudio.addEventListener('pause', resetPlayIcon);
+    this.fieldAudio.addEventListener('ended', () => {
+      resetPlayIcon();
+      this.audioSeek.value = '0';
+      this.fieldAudio.currentTime = 0;
+    });
+  }
+
+  _stopFieldAudio() {
+    this.fieldAudio.pause();
+    this.audioPlayBtn.textContent = '▶';
+    this.audioPlayBtn.setAttribute('aria-pressed', 'false');
+    this.audioSeek.value = '0';
+  }
+
+  _scheduleClosingDusk() {
+    if (this.duskTimer) {
+      clearTimeout(this.duskTimer);
+      this.duskTimer = null;
+    }
+    this.setTimeMode('day');
+    this.duskTimer = setTimeout(() => {
+      if (SECTIONS[this.currentSectionIdx].id === 'closing') {
+        this.setTimeMode('evening');
+      }
+      this.duskTimer = null;
+    }, 550);
+  }
+
   _closeMobileMenu() {
     this.menuList.classList.remove('is-open');
     this.mobileMenuBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  markReady() {
+    this.appShell.classList.add('is-ready');
   }
 
   setLoading(loading, text = 'Loading heritage assets…') {
@@ -162,6 +280,11 @@ export class HeritageUI {
     if (idx === -1) return;
     this.currentSectionIdx = idx;
     const sec = SECTIONS[idx];
+
+    if (this.duskTimer) {
+      clearTimeout(this.duskTimer);
+      this.duskTimer = null;
+    }
 
     this.appShell.dataset.section = sec.id;
     this.closeHotspotCard();
@@ -187,13 +310,7 @@ export class HeritageUI {
     }
 
     if (sec.id === 'closing') {
-      // Closing sequence gently transitions from day to evening with lit windows
-      this.setTimeMode('day');
-      setTimeout(() => {
-        if (SECTIONS[this.currentSectionIdx].id === 'closing') {
-          this.setTimeMode('evening');
-        }
-      }, 650);
+      this._scheduleClosingDusk();
     }
 
     this.audio.setContext(sec.id, this.stage.timeMode);
@@ -236,10 +353,11 @@ export class HeritageUI {
     this.cardPhotoImg.alt = spot.photoAlt || spot.english;
     this.cardPhotoCaption.textContent = spot.photoCaption;
     this.cardAudioLabel.textContent = spot.audioLabel;
-    if (this.cardAudioPlayer) {
-      this.cardAudioPlayer.pause();
-      this.cardAudioPlayer.src = spot.audioUrl || '';
-      this.cardAudioPlayer.load();
+
+    this._stopFieldAudio();
+    this.audioTime.textContent = '0:00 / 0:06';
+    if (spot.audioUrl) {
+      this.fieldAudio.src = spot.audioUrl;
     }
 
     const sec = SECTIONS[this.currentSectionIdx];
@@ -257,9 +375,7 @@ export class HeritageUI {
 
   closeHotspotCard() {
     this.activeHotspotId = null;
-    if (this.cardAudioPlayer) {
-      this.cardAudioPlayer.pause();
-    }
+    this._stopFieldAudio();
     this.hotspotCard.hidden = true;
     this.stage.clearHotspotFocus();
     this._syncChipsActive();

@@ -47,8 +47,8 @@ export const SECTIONS = [
     title: 'Inside the Hearth Room',
     shortTitle: 'Inside',
     description:
-      'Upstairs living quarters stay snug under low timber ceilings, anchored by the mud chulha, grain chests, and woven bamboo baskets.',
-    camera: { pos: [3.3, 2.5, 3.6], target: [0, 0.75, -0.2] },
+      'Stepping through the lower-left timber doorway into the warm ground-floor hearth room — anchored by the mud chulha, grain chest, and woven baskets.',
+    camera: { pos: [-0.85, 1.52, -0.35], target: [-2.25, 0.85, -2.55] },
     hotspots: ['chulha', 'household_set'],
   },
   {
@@ -59,7 +59,7 @@ export const SECTIONS = [
     shortTitle: 'Village',
     description:
       'Beyond the courtyard lie the stone cattle shed (goth), the sheltered spring-water naula, and dry-stone terraced fields along the slope.',
-    camera: { pos: [10.8, 8.6, 21.8], target: [0, 0.2, 4.4] },
+    camera: { pos: [11.2, 9.2, 23.2], target: [0, 0.4, 4.2] },
     hotspots: ['cattle_shed', 'naula', 'terraced_fields'],
   },
   {
@@ -259,9 +259,9 @@ export const HOTSPOTS = {
     photoCaption: 'Archival plate: Hand-smoothed mud chulha with glowing embers and handi pot.',
     audioUrl: `${BASE}media/audio/chulha.wav`,
     audioLabel: 'Crackling firewood embers & warm hearth ambience (6.5s)',
-    worldPos: [-0.85, 0.48, -0.55],
-    camPos: [0.85, 1.65, 1.55],
-    camTarget: [-0.8, 0.42, -0.55],
+    worldPos: [-3.1, 0.52, -2.8],
+    camPos: [-1.55, 1.45, -1.25],
+    camTarget: [-3.1, 0.42, -2.8],
   },
   household_set: {
     id: 'household_set',
@@ -278,9 +278,9 @@ export const HOTSPOTS = {
     photoCaption: 'Archival plate: Deodar sandook chest, ringal doka/daliya baskets, and pidha stools.',
     audioUrl: `${BASE}media/audio/household_set.wav`,
     audioLabel: 'Quiet kitchen interior & woven bamboo creak (6.0s)',
-    worldPos: [0.95, 0.52, -0.4],
-    camPos: [-0.75, 1.75, 1.95],
-    camTarget: [0.95, 0.45, -0.4],
+    worldPos: [-1.4, 0.55, -2.8],
+    camPos: [-2.95, 1.55, -1.15],
+    camTarget: [-1.4, 0.45, -2.8],
   },
 
   // Section 5: Around the Village

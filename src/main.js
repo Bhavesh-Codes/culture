@@ -10,8 +10,8 @@ const aipan = new AipanCanvas({
   canvas: document.getElementById('aipan-canvas'),
   motifNameEl: document.getElementById('aipan-motif-name'),
   motifDescEl: document.getElementById('aipan-motif-desc'),
-  coveragePctEl: document.getElementById('aipan-coverage-pct'),
-  coverageFillEl: document.getElementById('aipan-coverage-fill'),
+  refImgEl: document.getElementById('aipan-ref-img'),
+  refCaptionEl: document.getElementById('aipan-ref-caption'),
   guideBtn: document.getElementById('aipan-guide-btn'),
   demoBtn: document.getElementById('aipan-demo-btn'),
   undoBtn: document.getElementById('aipan-undo-btn'),
@@ -29,4 +29,6 @@ const stage = new HeritageStage({
 });
 
 ui = new HeritageUI({ stage, audio, aipan });
-stage.initBaseHouse();
+stage.initBaseHouse().finally(() => {
+  ui.markReady();
+});

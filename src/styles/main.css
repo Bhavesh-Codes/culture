@@ -671,9 +671,65 @@ body {
   line-height: 1.35;
 }
 
-.card-audio-player {
+/* Custom Museum Field Audio Player */
+.museum-audio-player {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   width: 100%;
-  height: 36px;
+  padding: 0.35rem 0.45rem;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--border-hairline);
+}
+
+.audio-play-btn,
+.audio-mute-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.audio-play-btn {
+  background: var(--geru-red);
+  color: var(--lime-white);
+}
+
+.audio-play-btn:hover {
+  background: var(--geru-deep);
+}
+
+.audio-mute-btn {
+  background: transparent;
+  color: var(--deodar-brown);
+  border: 1px solid var(--border-hairline);
+}
+
+.audio-mute-btn:hover {
+  background: var(--kumaoni-blue-soft);
+}
+
+.audio-seek {
+  flex: 1;
+  min-width: 60px;
+  accent-color: var(--geru-red);
+  cursor: pointer;
+  height: 6px;
+}
+
+.audio-time {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  white-space: nowrap;
 }
 
 .card-footer {
@@ -794,7 +850,7 @@ body {
 
 .aipan-workspace {
   display: grid;
-  grid-template-columns: minmax(250px, 420px) 1fr;
+  grid-template-columns: minmax(240px, 380px) 1fr;
   gap: 1.15rem;
   align-items: start;
 }
@@ -803,11 +859,12 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 0.65rem;
 }
 
 #aipan-canvas {
   width: 100%;
-  max-width: 420px;
+  max-width: 380px;
   aspect-ratio: 1 / 1;
   border-radius: 8px;
   border: 3px solid var(--deodar-brown);
@@ -815,13 +872,6 @@ body {
   touch-action: none;
   cursor: crosshair;
   box-shadow: inset 0 0 28px rgba(45, 12, 8, 0.35);
-}
-
-.aipan-canvas-hint {
-  margin: 0.45rem 0 0;
-  font-size: 0.75rem;
-  color: var(--ink-muted);
-  text-align: center;
 }
 
 .aipan-motif-name {
@@ -832,43 +882,34 @@ body {
 }
 
 .aipan-motif-desc {
-  margin: 0 0 0.85rem;
+  margin: 0 0 0.75rem;
   font-size: 0.84rem;
-  line-height: 1.55;
+  line-height: 1.5;
   color: var(--ink);
 }
 
-.aipan-progress-box {
-  margin-bottom: 0.85rem;
-}
-
-.aipan-progress-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.76rem;
-  color: var(--ink-muted);
-  margin-bottom: 0.28rem;
-}
-
-.aipan-progress-track {
-  height: 7px;
-  border-radius: 999px;
-  background: rgba(74, 53, 37, 0.14);
+.aipan-ref-figure {
+  margin: 0 0 0.85rem;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--lime-white);
   overflow: hidden;
 }
 
-.aipan-progress-fill {
-  height: 100%;
-  width: 0%;
-  background: var(--kumaoni-blue);
-  transition: width 0.2s ease;
+.aipan-ref-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #e5dfd2;
 }
 
 .aipan-tools {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.4rem;
-  margin-bottom: 1rem;
+  width: 100%;
 }
 
 .aipan-next-row {
@@ -880,7 +921,7 @@ body {
   border-top: 1px solid var(--border-hairline);
 }
 
-/* Section 7: Closing Overlay */
+/* Section 7: Closing Overlay (Clean, Compact, No Scrollbar) */
 .closing-overlay {
   position: fixed;
   inset: auto 0.85rem 0.85rem 0.85rem;
@@ -896,67 +937,34 @@ body {
 
 .closing-card {
   pointer-events: auto;
-  width: min(760px, 100%);
-  max-height: 46vh;
-  overflow-y: auto;
+  width: min(560px, 100%);
   background: var(--paper-translucent);
   border: 1px solid rgba(142, 49, 34, 0.28);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-museum);
-  padding: 1.05rem 1.3rem;
+  padding: 1.1rem 1.35rem;
+  text-align: center;
 }
 
 .closing-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 1.65rem;
+  font-size: 1.58rem;
   color: var(--deodar-brown);
 }
 
 .closing-lead {
-  margin: 0 0 0.8rem;
-  font-size: 0.9rem;
+  margin: 0 0 0.9rem;
+  font-size: 0.88rem;
   line-height: 1.55;
-  color: var(--ink);
+  color: var(--ink-muted);
 }
 
 .closing-actions-row {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.5rem;
-  margin-bottom: 0.9rem;
-}
-
-.credits-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--border-hairline);
-}
-
-.credits-block h3 {
-  margin: 0 0 0.45rem;
-  font-family: var(--font-serif);
-  font-size: 1.04rem;
-  color: var(--geru-red);
-}
-
-.credits-block ul {
-  margin: 0;
-  padding-left: 1.1rem;
-  font-size: 0.78rem;
-  line-height: 1.5;
-  color: var(--ink-muted);
-}
-
-.credits-block li + li {
-  margin-top: 0.35rem;
-}
-
-.placeholder-tag {
-  color: var(--kumaoni-blue);
-  font-style: italic;
 }
 
 /* Mobile & Narrow Screens */
