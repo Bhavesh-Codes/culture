@@ -1,7 +1,7 @@
 :root {
   --lime-white: #f4f1e8;
   --paper: #faf8f2;
-  --paper-translucent: rgba(250, 248, 242, 0.94);
+  --paper-translucent: #faf8f2;
   --geru-red: #8e3122;
   --geru-deep: #6b2217;
   --deodar-brown: #4a3525;
@@ -95,31 +95,32 @@ body {
   z-index: 10;
 }
 
-/* 3D Projected Hotspot Pins */
+/* 3D Projected Hotspot Pins (GPU-composited translate3d) */
 .hotspot-pin {
   position: absolute;
-  transform: translate(-50%, -50%);
+  left: 0;
+  top: 0;
   pointer-events: auto;
+  will-change: transform;
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
   padding: 0.3rem 0.62rem 0.3rem 0.34rem;
   border: 1.5px solid var(--geru-red);
   border-radius: var(--radius-pill);
-  background: var(--paper-translucent);
+  background: rgba(250, 248, 242, 0.96);
   color: var(--deodar-brown);
   font-family: var(--font-sans);
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(36, 32, 28, 0.18);
-  transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.2s ease;
+  box-shadow: 0 4px 12px rgba(36, 32, 28, 0.16);
+  transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.18s ease;
   white-space: nowrap;
 }
 
 .hotspot-pin:hover,
 .hotspot-pin:focus-visible {
-  transform: translate(-50%, -50%) scale(1.06);
   border-color: var(--kumaoni-blue);
   background: #ffffff;
 }
@@ -166,7 +167,6 @@ body {
   gap: 0.75rem;
   padding: 0.45rem 0.75rem;
   background: var(--paper-translucent);
-  backdrop-filter: blur(8px);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-card);
   box-shadow: 0 6px 22px rgba(36, 32, 28, 0.1);
@@ -329,7 +329,6 @@ body {
   width: 100%;
   padding: 1.05rem 1.35rem;
   background: var(--paper-translucent);
-  backdrop-filter: blur(10px);
   border: 1px solid rgba(142, 49, 34, 0.28);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-museum);
@@ -407,7 +406,6 @@ body {
   width: min(370px, calc(100vw - 1.7rem));
   padding: 0.95rem 1.05rem;
   background: var(--paper-translucent);
-  backdrop-filter: blur(8px);
   border: 1px solid var(--border-hairline);
   border-left: 4px solid var(--geru-red);
   border-radius: var(--radius-card);
@@ -533,7 +531,6 @@ body {
   flex-direction: column;
   padding: 1.05rem 1.15rem;
   background: var(--paper-translucent);
-  backdrop-filter: blur(10px);
   border: 1px solid var(--border-hairline);
   border-top: 4px solid var(--kumaoni-blue);
   border-radius: var(--radius-card);
@@ -615,24 +612,47 @@ body {
   display: none;
 }
 
-.media-placeholder {
+.media-card {
   margin: 0 0 0.8rem;
-  border: 1px dashed rgba(74, 53, 37, 0.35);
+  border: 1px solid var(--border-hairline);
   border-radius: 8px;
-  background: rgba(244, 241, 232, 0.82);
+  background: rgba(244, 241, 232, 0.9);
+  overflow: hidden;
+}
+
+.photo-card {
+  padding: 0;
+}
+
+.card-photo-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #e5dfd2;
+}
+
+.media-caption {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.audio-card {
   padding: 0.65rem 0.75rem;
 }
 
-.placeholder-frame {
-  min-height: 92px;
+.audio-header-row {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.45rem;
+  flex-wrap: wrap;
 }
 
-.placeholder-badge {
+.media-badge {
   display: inline-block;
   padding: 0.14rem 0.45rem;
   border-radius: 4px;
@@ -644,50 +664,16 @@ body {
   text-transform: uppercase;
 }
 
-.placeholder-caption,
 .audio-label {
   margin: 0;
-  font-size: 0.77rem;
+  font-size: 0.76rem;
   color: var(--ink-muted);
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
-.audio-placeholder-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.45rem;
-  flex-wrap: wrap;
-}
-
-.audio-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  opacity: 0.65;
-}
-
-.audio-play-stub {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 1px solid var(--deodar-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.62rem;
-}
-
-.audio-track-stub {
-  flex: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(74, 53, 37, 0.22);
-}
-
-.audio-time-stub {
-  font-size: 0.7rem;
-  color: var(--ink-muted);
+.card-audio-player {
+  width: 100%;
+  height: 36px;
 }
 
 .card-footer {
@@ -763,7 +749,6 @@ body {
   max-height: 100%;
   overflow-y: auto;
   background: var(--paper-translucent);
-  backdrop-filter: blur(10px);
   border: 1px solid rgba(142, 49, 34, 0.3);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-museum);
@@ -915,7 +900,6 @@ body {
   max-height: 46vh;
   overflow-y: auto;
   background: var(--paper-translucent);
-  backdrop-filter: blur(10px);
   border: 1px solid rgba(142, 49, 34, 0.28);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-museum);
@@ -1032,6 +1016,7 @@ body {
     bottom: 0.6rem;
     width: auto;
     max-height: 56vh;
+    z-index: 35;
   }
 
   .aipan-workspace {

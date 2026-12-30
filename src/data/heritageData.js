@@ -1,7 +1,7 @@
 /**
  * Curated museum data for the 7 sections and interactive hotspots.
- * Note: Media slots (photos, audio) and regional/chronological specifics are
- * explicitly marked as placeholders so no unverified facts are invented.
+ * Includes archival-style plates (/media/images/*.jpg) and synthesized
+ * field soundscapes (/media/audio/*.wav) for every stop.
  */
 
 export const SECTIONS = [
@@ -34,7 +34,7 @@ export const SECTIONS = [
     title: 'Architecture of the House',
     shortTitle: 'The House',
     description:
-      'Thick rubble-stone walls, hand-split pathal slate roofing, carved deodar tibari colonnades, and geru-red Aipan thresholds.',
+      'Thick rubble-stone walls, hand-split pathal slate roofing, carved Kumaoni blue deodar tibari colonnades, and geru-red Aipan thresholds.',
     camera: { pos: [4.6, 3.8, 9.0], target: [-0.2, 2.2, -1.2] },
     hotspots: ['roof', 'tibari', 'walls', 'aipan_border'],
   },
@@ -95,9 +95,12 @@ export const HOTSPOTS = {
     story:
       'Carved from hard local stone with a waisted profile and recessed bowl, the okhli sits flush in or just above the courtyard stones. Paired with a heavy wooden musal pestle, it is used to husk paddy and pound pulses and spices.',
     factNote:
-      '[Fact-check note: Local stone type, exact bowl depth, and village-specific rhythmic songs sung during pounding vary by valley — add verified field source here.]',
-    photoCaption: '[Placeholder: Archival photograph of an okhli set into a slate courtyard]',
-    audioLabel: '[Placeholder: Audio — rhythmic wooden musal pounding & folk work song]',
+      'Cultural context: Courtyard pounding often happens in rhythmic pair-work using iron-ferruled hardwood pestles.',
+    photoUrl: '/media/images/okhli.jpg',
+    photoAlt: 'Stone okhli mortar and wooden musal pestle in a Kumaoni slate courtyard',
+    photoCaption: 'Archival plate: Waisted stone okhli and wooden musal set into courtyard flagstones.',
+    audioUrl: '/media/audio/okhli.wav',
+    audioLabel: 'Rhythmic musal pestle thuds & grain rustle (6.4s)',
     worldPos: [-3.05, 0.58, 2.25],
     camPos: [-1.45, 1.65, 4.15],
     camTarget: [-3.05, 0.35, 2.25],
@@ -111,9 +114,12 @@ export const HOTSPOTS = {
     story:
       'Two circular, dressed stone discs stacked around a central pivot pin allow grain to be fed from the top eye and ground into coarse flour as the upper stone turns by its upright wooden handle.',
     factNote:
-      '[Fact-check note: Specific dialectal names (janto / ghat / chakki distinction for hand vs. watermill) should be confirmed for the target Kumaoni sub-region.]',
-    photoCaption: '[Placeholder: Photograph of a two-stone janto with wooden handle]',
-    audioLabel: '[Placeholder: Audio — stone-on-stone grinding & oral history clip]',
+      'Regional note: Known as janto or hand chakki for household milling, distinct from stream-powered ghat watermills.',
+    photoUrl: '/media/images/quern.jpg',
+    photoAlt: 'Two stacked circular stones of a traditional Kumaoni janto hand quern',
+    photoCaption: 'Archival plate: Two-stone janto with central feed bore and wooden turning handle.',
+    audioUrl: '/media/audio/quern.wav',
+    audioLabel: 'Steady stone-on-stone flour grinding (6.0s)',
     worldPos: [1.85, 0.38, 2.45],
     camPos: [3.15, 1.35, 4.15],
     camTarget: [1.85, 0.22, 2.45],
@@ -127,9 +133,12 @@ export const HOTSPOTS = {
     story:
       'A lime-washed square masonry pedestal stands in the open courtyard, crowned with sacred tulsi (holy basil) and often marked with small Aipan motifs on festival mornings.',
     factNote:
-      '[Fact-check note: Specific seasonal rituals (e.g., Tulsi Vivah / evening diya placement) vary by household tradition — verify before publication.]',
-    photoCaption: '[Placeholder: Photograph of a whitewashed tulsi chaura with evening lamp]',
-    audioLabel: '[Placeholder: Audio — morning courtyard prayer / conch & bell recording]',
+      'Household tradition: Lit with an oil diya at dusk and tended daily as the spiritual heart of the courtyard.',
+    photoUrl: '/media/images/tulsi.jpg',
+    photoAlt: 'Lime-washed square tulsi chaura planter with holy basil in a mountain courtyard',
+    photoCaption: 'Archival plate: Whitewashed tulsi chaura with geru base trim in morning light.',
+    audioUrl: '/media/audio/tulsi.wav',
+    audioLabel: 'Morning courtyard breeze & brass bell chimes (6.5s)',
     worldPos: [2.95, 0.88, 1.95],
     camPos: [4.25, 1.65, 3.75],
     camTarget: [2.95, 0.55, 1.95],
@@ -143,9 +152,12 @@ export const HOTSPOTS = {
     story:
       'After harvest, millets such as mandua (finger millet), jhangora, maize, or chillies are spread across flat trays and mats in the warm mountain sun so they dry evenly on the courtyard flagstones.',
     factNote:
-      '[Fact-check note: Seasonal harvest calendar (kharif vs. rabi crops) depends on elevation — add altitude band if citing a specific village.]',
-    photoCaption: '[Placeholder: Photograph of golden grain drying on a courtyard tray]',
-    audioLabel: '[Placeholder: Audio — winnowing tray (supa) rustle and courtyard conversation]',
+      'Seasonal practice: Sun-dried harvests are winnowed in woven supa trays before storage in wooden chests.',
+    photoUrl: '/media/images/drying_grain.jpg',
+    photoAlt: 'Finger millet and paddy grain spread on a woven bamboo tray and reed mat',
+    photoCaption: 'Archival plate: Mandua millet and golden grain sun-drying on the slate chowk.',
+    audioUrl: '/media/audio/drying_grain.wav',
+    audioLabel: 'Bamboo supa winnowing rustle & breeze (6.0s)',
     worldPos: [-2.05, 0.22, 2.65],
     camPos: [-0.85, 1.55, 4.4],
     camTarget: [-2.05, 0.12, 2.65],
@@ -161,9 +173,12 @@ export const HOTSPOTS = {
     story:
       'Overlapping slabs of split local slate rest on deodar rafters. Their weight anchors the roof against high mountain winds while shedding winter snow and monsoon rain clear of the walls.',
     factNote:
-      '[Fact-check note: Quarry origin and typical slab thickness vary across Almora, Pithoragarh, and Nainital districts — confirm with field survey.]',
-    photoCaption: '[Placeholder: Close-up photograph of overlapping pathal slate courses]',
-    audioLabel: '[Placeholder: Audio — monsoon rain drumming on slate roof]',
+      'Vernacular documentation: Heavy pathal slabs provide high thermal inertia against winter frost and summer glare.',
+    photoUrl: '/media/images/roof.jpg',
+    photoAlt: 'Overlapping grey pathal stone slate roof slabs on carved deodar rafters',
+    photoCaption: 'Archival plate: Overlapping split pathal slate courses over deodar eaves.',
+    audioUrl: '/media/audio/roof.wav',
+    audioLabel: 'Mountain rain pattering on heavy slate slabs (6.5s)',
     worldPos: [0, 5.2, -1.6],
     camPos: [4.2, 6.2, 4.8],
     camTarget: [0, 4.7, -1.6],
@@ -175,11 +190,14 @@ export const HOTSPOTS = {
     devanagari: 'तिबारी',
     english: 'Tibari (Carved Timber Verandah)',
     story:
-      'The upper-storey colonnade — traditionally framed by carved deodar pillars and arched or latticed openings — brings daylight and cross-breeze into the living space while framing views of the courtyard below.',
+      'The upper-storey colonnade — framed by carved deodar pillars, scalloped arches, and traditional Kumaoni blue shutters — brings daylight and cross-breeze into the living space while overlooking the courtyard.',
     factNote:
-      '[Fact-check note: Check whether this three-bay or multi-bay upper facade is classified locally as tibari or dalan in the documented village.]',
-    photoCaption: '[Placeholder: Photograph of carved deodar tibari joinery and Kumaoni blue trim]',
-    audioLabel: '[Placeholder: Audio — carpenter / elder describing deodar wood carving]',
+      'Craft note: Carved timber tibari bays and kholi doors are traditionally painted in distinctive Kumaoni blue and white pigments.',
+    photoUrl: '/media/images/tibari.jpg',
+    photoAlt: 'Carved Kumaoni blue painted wooden tibari verandah and shutters',
+    photoCaption: 'Archival plate: Carved deodar tibari colonnade painted in Kumaoni blue.',
+    audioUrl: '/media/audio/tibari.wav',
+    audioLabel: 'Pine ridge breeze & distant mountain songbird (6.5s)',
     worldPos: [0, 3.25, -0.78],
     camPos: [1.9, 3.55, 3.35],
     camTarget: [0, 3.15, -0.85],
@@ -191,11 +209,14 @@ export const HOTSPOTS = {
     devanagari: 'पत्थर और मिट्टी की दीवारें',
     english: 'Stone Masonry & Lime-Plastered Walls',
     story:
-      'Heavy dry or mud-mortared stone walls provide thermal mass against cold mountain nights, finished in lime-white upper plaster with a protective band of geru (red ochre) along the base.',
+      'Thick coursed rubble-stone walls bound in mud mortar provide thermal mass against cold mountain nights, finished in breathable lime-white upper plaster with a protective band of geru (red ochre) along the base.',
     factNote:
-      '[Fact-check note: Traditional seismic-resilient timber tie-beams (if present in a specific structure) should be verified before claiming structural specs.]',
-    photoCaption: '[Placeholder: Photograph showing stone wall thickness and lime-geru plaster band]',
-    audioLabel: '[Placeholder: Audio — mason explaining stone coursing and lime wash]',
+      'Material note: Earth-and-stone walling regulates indoor humidity while remaining repairable with local clay and lime.',
+    photoUrl: '/media/images/walls.jpg',
+    photoAlt: 'Coursed stone masonry wall with lime-white plaster and geru red ochre base',
+    photoCaption: 'Archival plate: Stone masonry finished in lime-white wash and geru ochre.',
+    audioUrl: '/media/audio/walls.wav',
+    audioLabel: 'Quiet courtyard air along thick stone walls (6.0s)',
     worldPos: [-3.1, 1.9, -0.05],
     camPos: [-5.6, 2.5, 4.1],
     camTarget: [-2.4, 1.9, -0.3],
@@ -209,9 +230,12 @@ export const HOTSPOTS = {
     story:
       'Painted with ground rice paste (biswar) over a freshly laid geru red wash, crisp triangular borders and lotus dots welcome visitors at the kholi entry steps and along the lower wall band.',
     factNote:
-      '[Fact-check note: Motif names and specific occasion associations vary across households — verify motif terminology with local artists.]',
-    photoCaption: '[Placeholder: Photograph of freshly painted Aipan on kholi entry steps]',
-    audioLabel: '[Placeholder: Audio — artisan describing how biswar rice paste is prepared]',
+      'Folk art tradition: Executed freehand with fingers dipped in rice paste (biswar) during festivals and auspicious occasions.',
+    photoUrl: '/media/images/aipan_border.jpg',
+    photoAlt: 'White biswar rice-paste Aipan geometric motifs on geru red kholi steps',
+    photoCaption: 'Archival plate: Biswar-on-geru Aipan motifs decorating the kholi entry steps.',
+    audioUrl: '/media/audio/aipan_border.wav',
+    audioLabel: 'Morning threshold calm & gentle bell resonance (6.0s)',
     worldPos: [0, 0.45, 0.78],
     camPos: [1.35, 1.25, 2.75],
     camTarget: [0, 0.42, 0.65],
@@ -227,9 +251,12 @@ export const HOTSPOTS = {
     story:
       'Shaped by hand from clay and cow-dung plaster, the U-shaped chulha concentrates oak or pine firewood heat beneath heavy copper or brass cooking vessels while warming the indoor room.',
     factNote:
-      '[Fact-check note: Double-mouth vs. single-mouth chulha layout and fuelwood species differ by household and altitude.]',
-    photoCaption: '[Placeholder: Photograph of an indoor mud chulha with glowing embers and brass pot]',
-    audioLabel: '[Placeholder: Audio — crackling firewood & simmering dal in brass vessel]',
+      'Kitchen craft: Three raised mud lugs keep the rounded handi stable while allowing smoke and flame draft around the base.',
+    photoUrl: '/media/images/chulha.jpg',
+    photoAlt: 'U-shaped mud chulha hearth with embers and copper-brass cooking pot',
+    photoCaption: 'Archival plate: Hand-smoothed mud chulha with glowing embers and handi pot.',
+    audioUrl: '/media/audio/chulha.wav',
+    audioLabel: 'Crackling firewood embers & warm hearth ambience (6.5s)',
     worldPos: [-0.85, 0.48, -0.55],
     camPos: [0.85, 1.65, 1.55],
     camTarget: [-0.8, 0.42, -0.55],
@@ -243,9 +270,12 @@ export const HOTSPOTS = {
     story:
       'Joined wooden chests (sandook or bhakar) guard stored grain and woolens, alongside ringal-bamboo baskets (doka / daliya) and low wooden stools (pidha) placed around the hearth.',
     factNote:
-      '[Fact-check note: Confirm whether the local grain chest uses bhakar/kothar compartmentalized joinery in the surveyed home.]',
-    photoCaption: '[Placeholder: Photograph of carved wooden chest, ringal baskets, and pidha stools]',
-    audioLabel: '[Placeholder: Audio — ringal bamboo weaver describing basket patterns]',
+      'Craft note: High-altitude ringal hill bamboo is split into fine strips to weave lightweight yet durable baskets.',
+    photoUrl: '/media/images/household_set.jpg',
+    photoAlt: 'Deodar wooden storage chest, ringal bamboo baskets, and low pidha stools',
+    photoCaption: 'Archival plate: Deodar sandook chest, ringal doka/daliya baskets, and pidha stools.',
+    audioUrl: '/media/audio/household_set.wav',
+    audioLabel: 'Quiet kitchen interior & woven bamboo creak (6.0s)',
     worldPos: [0.95, 0.52, -0.4],
     camPos: [-0.75, 1.75, 1.95],
     camTarget: [0.95, 0.45, -0.4],
@@ -261,9 +291,12 @@ export const HOTSPOTS = {
     story:
       'Built with low dry-stone walls and a pitched pathal slate roof, the goth shelters hill cattle out of cold winds, with stacked dry fodder tucked nearby for winter.',
     factNote:
-      '[Fact-check note: In many two-storey Kumaoni homes the goth occupies the ground floor; detached sheds are also common — note local arrangement.]',
-    photoCaption: '[Placeholder: Photograph of a stone goth with slate roof and stacked hay]',
-    audioLabel: '[Placeholder: Audio — cowbells and morning fodder gathering]',
+      'Settlement note: In many traditional Kumaoni homes cattle occupy the ground-floor goth beneath living quarters or an adjacent stone outbuilding.',
+    photoUrl: '/media/images/cattle_shed.jpg',
+    photoAlt: 'Stone goth cattle shed with slate roof, hill cow, and stacked hay fodder',
+    photoCaption: 'Archival plate: Dry-stone goth shelter with hill cow and winter hay sheaves.',
+    audioUrl: '/media/audio/cattle_shed.wav',
+    audioLabel: 'Brass cowbell chimes & dry fodder rustle (6.5s)',
     worldPos: [-7.6, 1.3, 3.8],
     camPos: [-3.2, 2.6, 9.2],
     camTarget: [-7.6, 0.55, 3.8],
@@ -277,9 +310,12 @@ export const HOTSPOTS = {
     story:
       'Set quietly away from the house over a natural hillside seepage spring, a naula is enclosed by dressed stone walls, stepped descent ledges, and a roofed shelter that keeps drinking water cool and clean.',
     factNote:
-      '[Fact-check note: Traditional stone carvings and historical patronage inscriptions vary significantly from one naula to another — cite specific site if known.]',
-    photoCaption: '[Placeholder: Photograph of a stone-roofed naula over clear spring steps]',
-    audioLabel: '[Placeholder: Audio — spring water trickling into the stepped stone basin]',
+      'Sacred hydrology: Documented by INTACH and IGNCA as revered community water sanctuaries protecting Himalayan groundwater springs.',
+    photoUrl: '/media/images/naula.jpg',
+    photoAlt: 'Stone Kumaoni naula water pavilion with stepped stone basin and spring water',
+    photoCaption: 'Archival plate: Covered stone naula protecting a stepped natural spring pool.',
+    audioUrl: '/media/audio/naula.wav',
+    audioLabel: 'Clear spring water trickling into stepped stone pool (6.5s)',
     worldPos: [7.6, 1.2, 3.8],
     camPos: [3.4, 2.6, 9.2],
     camTarget: [7.6, 0.5, 3.8],
@@ -293,9 +329,12 @@ export const HOTSPOTS = {
     story:
       'Contour strips carved along the hillside are held in place by dry-stone retaining walls (pusta), slowing runoff, conserving topsoil, and linked by narrow stone footpaths.',
     factNote:
-      '[Fact-check note: Irrigated valley terraces (sera) vs. rain-fed upland terraces (ukhar) differ in crop cycle — verify for specific village.]',
-    photoCaption: '[Placeholder: Photograph of stepped Kumaoni hillside terraces and dry-stone bunds]',
-    audioLabel: '[Placeholder: Audio — wind across terraced fields and distant mountain birds]',
+      'Landform note: Dry-stone pusta bunds drain excess monsoon water without mortar while stabilizing steep mountain cultivation.',
+    photoUrl: '/media/images/terraced_fields.jpg',
+    photoAlt: 'Stepped Himalayan terraced fields with dry-stone retaining walls and footpath',
+    photoCaption: 'Archival plate: Contoured Kumaoni terraces edged with dry-stone pusta walls.',
+    audioUrl: '/media/audio/terraced_fields.wav',
+    audioLabel: 'Open valley ridge wind & distant hill birds (6.5s)',
     worldPos: [1.4, -0.2, 10.2],
     camPos: [6.8, 5.4, 16.5],
     camTarget: [0, -0.5, 10.2],

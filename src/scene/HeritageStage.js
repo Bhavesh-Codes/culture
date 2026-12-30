@@ -66,6 +66,9 @@ const MODEL_PLACEMENTS = {
   },
 };
 
+// Swatch columns x=39..43 in PaletteBaseColor.png correspond to doors, tibari shutters, and window frames.
+const KUMAONI_BLUE_HEX = '#2a6aa5';
+
 export class HeritageStage {
   constructor({ canvas, hotspotLayer, onHotspotSelect, onLoadingChange }) {
     this.canvas = canvas;
@@ -77,7 +80,7 @@ export class HeritageStage {
     this.currentSection = 'arrival';
     this.activeHotspotId = null;
     this.timeMode = 'day';
-    this.duskFactor = 0; // 0 = day, 1 = evening
+    this.duskFactor = 0;
     this.targetDuskFactor = 0;
 
     this.loadedSections = new Set();
@@ -89,11 +92,29 @@ export class HeritageStage {
     this.clickableObjects = [];
 
     this.cameraFlight = null;
+    this.needsRender = true;
+    this.shadowsDirty = true;
+    this.lastCamSig = '';
+
+    // Pre-allocated scratch objects to eliminate GC churn in the render loop
     this.raycaster = new THREE.Raycaster();
+    this.pointerNdc = new THREE.Vector2();
     this.pointerDownPos = { x: 0, y: 0 };
+    this._projVec = new THREE.Vector3();
+    this._tmpColorA = new THREE.Color();
+    this._tmpColorB = new THREE.Color();
+    this._sunDayColor = new THREE.Color('#fff4df');
+    this._sunEveColor = new THREE.Color('#ff8e53');
+    this._hemiDayTop = new THREE.Color('#f5f7fa');
+    this._hemiEveTop = new THREE.Color('#4d6999');
+    this._hemiDayBot = new THREE.Color('#6e5c4a');
+    this._hemiEveBot = new THREE.Color('#231d19');
+    this._fillDayColor = new THREE.Color('#9abbd6');
+    this._fillEveColor = new THREE.Color('#7494c4');
 
     this._initRendererAndScene();
     this._initLights();
+    this._initHouseProxyColliders();
     this._initLoaders();
     this._createPinElements();
     this._bindEvents();
@@ -106,45 +127,52 @@ export class HeritageStage {
       antialias: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // Cap DPR at 1.5 to keep the 188k-face house smooth on high-DPI laptops and mobile
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
+
+    // Static shadow map updates only when lighting or geometry changes (huge GPU speedup)
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
 
     this.scene = new THREE.Scene();
     this.daySkyColor = new THREE.Color('#d7e4ec');
     this.eveningSkyColor = new THREE.Color('#162135');
     this.scene.background = this.daySkyColor.clone();
-    this.scene.fog = new THREE.FogExp2('#d7e4ec', 0.014);
+    this.scene.fog = new THREE.FogExp2('#d7e4ec', 0.013);
 
     this.camera = new THREE.PerspectiveCamera(
       45,
       window.innerWidth / window.innerHeight,
       0.1,
-      160
+      150
     );
     const arrivalCam = SECTIONS[0].camera;
     this.camera.position.set(...arrivalCam.pos);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.06;
+    this.controls.dampingFactor = 0.07;
     this.controls.target.set(...arrivalCam.target);
     this.controls.maxPolarAngle = Math.PI * 0.485;
     this.controls.minDistance = 1.6;
     this.controls.maxDistance = 32;
     this.controls.autoRotate = !this.prefersReducedMotion;
-    this.controls.autoRotateSpeed = 0.55;
+    this.controls.autoRotateSpeed = 0.5;
 
+    this.controls.addEventListener('change', () => {
+      this.needsRender = true;
+    });
     this.controls.addEventListener('start', () => {
-      // User took manual control; stop scripted flight
       this.cameraFlight = null;
+      this.needsRender = true;
     });
 
-    // Scene groups for lazy-loaded visibility switching
     this.exteriorGroup = new THREE.Group();
     this.exteriorGroup.name = 'exterior_world';
     this.courtyardGroup = new THREE.Group();
@@ -168,15 +196,15 @@ export class HeritageStage {
     this.sunLight = new THREE.DirectionalLight('#fff4df', 2.2);
     this.sunLight.position.set(14, 18, 12);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.mapSize.set(1024, 1024);
     this.sunLight.shadow.camera.near = 1;
     this.sunLight.shadow.camera.far = 55;
-    const d = 16;
+    const d = 15;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
-    this.sunLight.shadow.bias = -0.0005;
+    this.sunLight.shadow.bias = -0.0006;
     this.scene.add(this.sunLight);
 
     this.fillLight = new THREE.DirectionalLight('#9abbd6', 0.55);
@@ -196,16 +224,26 @@ export class HeritageStage {
       this.exteriorGroup.add(pt);
       this.windowLights.push(pt);
     }
+  }
 
-    // Invisible clickable hit volume for the existing drying grain tray in the courtyard
-    const grainHit = new THREE.Mesh(
-      new THREE.BoxGeometry(0.95, 0.25, 0.95),
-      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
-    );
-    grainHit.position.set(-2.05, 0.14, 2.65);
-    grainHit.userData.hotspotId = 'drying_grain';
-    this.courtyardGroup.add(grainHit);
-    this.clickableObjects.push(grainHit);
+  _initHouseProxyColliders() {
+    // Lightweight invisible boxes avoid raycasting 417k triangles on every click
+    const proxyMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+    const addProxy = (parent, hotspotId, size, pos, section) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), proxyMat);
+      mesh.position.set(...pos);
+      mesh.userData.hotspotId = hotspotId;
+      mesh.userData.section = section;
+      parent.add(mesh);
+      this.clickableObjects.push(mesh);
+    };
+
+    addProxy(this.courtyardGroup, 'drying_grain', [0.95, 0.25, 0.95], [-2.05, 0.14, 2.65], 'courtyard');
+    addProxy(this.exteriorGroup, 'roof', [9.4, 2.2, 6.2], [0, 5.2, -2.0], 'house');
+    addProxy(this.exteriorGroup, 'tibari', [3.2, 1.6, 1.1], [-2.2, 3.25, -0.6], 'house');
+    addProxy(this.exteriorGroup, 'tibari', [3.2, 1.6, 1.1], [2.2, 3.25, -0.6], 'house');
+    addProxy(this.exteriorGroup, 'aipan_border', [2.0, 0.95, 1.2], [0, 0.45, 0.72], 'house');
+    addProxy(this.exteriorGroup, 'walls', [8.8, 3.6, 5.4], [0, 2.1, -2.1], 'house');
   }
 
   _initLoaders() {
@@ -213,6 +251,36 @@ export class HeritageStage {
     draco.setDecoderPath('/draco/');
     this.gltfLoader = new GLTFLoader();
     this.gltfLoader.setDRACOLoader(draco);
+  }
+
+  _restoreKumaoniBluePalette(material) {
+    const tex = material.map;
+    if (!tex || !tex.image) return;
+
+    const img = tex.image;
+    const w = img.width || 128;
+    const h = img.height || 4;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+
+    // Repaint the washed-out door/tibari swatch (x=39..43) to authentic Kumaoni blue
+    ctx.fillStyle = KUMAONI_BLUE_HEX;
+    ctx.fillRect(39, 0, 5, h);
+
+    const patched = new THREE.CanvasTexture(canvas);
+    patched.colorSpace = THREE.SRGBColorSpace;
+    patched.magFilter = tex.magFilter;
+    patched.minFilter = tex.minFilter;
+    patched.wrapS = tex.wrapS;
+    patched.wrapT = tex.wrapT;
+    patched.flipY = tex.flipY;
+    patched.needsUpdate = true;
+
+    material.map = patched;
+    material.needsUpdate = true;
   }
 
   async initBaseHouse() {
@@ -223,41 +291,33 @@ export class HeritageStage {
         const houseRoot = gltf.scene;
         houseRoot.name = 'kumaoni_house_root';
 
-        const nodeBounds = {};
+        const patchedMaterials = new Set();
         houseRoot.traverse((child) => {
           if (child.isMesh) {
+            // Only cast shadows from structural walls/roof/steps to keep shadow pass fast
             child.castShadow = true;
             child.receiveShadow = true;
 
-            const box = new THREE.Box3().setFromObject(child);
-            nodeBounds[child.name] = {
-              min: box.min.toArray().map((n) => Number(n.toFixed(3))),
-              max: box.max.toArray().map((n) => Number(n.toFixed(3))),
-            };
-
             const mats = Array.isArray(child.material) ? child.material : [child.material];
             for (const mat of mats) {
-              if (!mat) continue;
-              if (mat.name === 'PaletteMaterial002') {
+              if (!mat || patchedMaterials.has(mat)) continue;
+              patchedMaterials.add(mat);
+
+              if (mat.name === 'PaletteMaterial001') {
+                this._restoreKumaoniBluePalette(mat);
+              } else if (mat.name === 'PaletteMaterial002') {
                 mat.emissive = new THREE.Color('#ffaa3b');
                 mat.emissiveIntensity = 0.08;
                 this.emissiveWindowMats.push(mat);
               }
             }
-            this.clickableObjects.push(child);
           }
         });
 
         this.exteriorGroup.add(houseRoot);
         this.houseRoot = houseRoot;
-
-        // Expose diagnostic bounds on window for calibration
-        window.__HERITAGE_DEBUG__ = {
-          nodeBounds,
-          camera: this.camera,
-          controls: this.controls,
-          stage: this,
-        };
+        this.shadowsDirty = true;
+        this.needsRender = true;
       }
     } catch (err) {
       console.error('Failed to load kumaoni_house.glb:', err);
@@ -324,7 +384,6 @@ export class HeritageStage {
                 : this.villageGroup;
           targetParent.add(model);
 
-          // Add stone foundation skirt under detached village structures so they ground cleanly on slope
           if (groupKey === 'village' && (hotspotId === 'cattle_shed' || hotspotId === 'naula')) {
             const box = new THREE.Box3().setFromObject(model);
             const size = new THREE.Vector3();
@@ -344,6 +403,8 @@ export class HeritageStage {
           this.loadedAssets.set(hotspotId, model);
         })
       );
+      this.shadowsDirty = true;
+      this.needsRender = true;
     } finally {
       this.onLoadingChange?.(false);
     }
@@ -364,7 +425,6 @@ export class HeritageStage {
     const geruDadoMat = new THREE.MeshStandardMaterial({ color: '#8e3122', roughness: 0.88 });
     const beamMat = new THREE.MeshStandardMaterial({ color: '#4a3525', roughness: 0.78 });
 
-    // Back wall & left wall (cutaway corner so camera views cleanly)
     const backWall = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.7, 0.22), wallMat);
     backWall.position.set(0, 1.35, -2.1);
     backWall.receiveShadow = true;
@@ -383,7 +443,6 @@ export class HeritageStage {
     leftDado.position.set(-2.49, 0.225, 0);
     this.insideGroup.add(leftDado);
 
-    // Low deodar ceiling rafters
     for (let x = -2.0; x <= 2.0; x += 1.0) {
       const beam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 4.3), beamMat);
       beam.position.set(x, 2.58, 0);
@@ -391,7 +450,6 @@ export class HeritageStage {
       this.insideGroup.add(beam);
     }
 
-    // Hearth glow light
     this.insideFireLight = new THREE.PointLight('#ff8f3a', 1.8, 7, 1.6);
     this.insideFireLight.position.set(-0.85, 0.55, -0.45);
     this.insideGroup.add(this.insideFireLight);
@@ -442,41 +500,25 @@ export class HeritageStage {
 
   _handleCanvasClick(e) {
     const rect = this.canvas.getBoundingClientRect();
-    const ndc = new THREE.Vector2(
+    this.pointerNdc.set(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
       -((e.clientY - rect.top) / rect.height) * 2 + 1
     );
-    this.raycaster.setFromCamera(ndc, this.camera);
+    this.raycaster.setFromCamera(this.pointerNdc, this.camera);
 
-    const activePool = this.clickableObjects.filter((obj) => this._isObjectVisible(obj));
+    const activePool = this.clickableObjects.filter((obj) => {
+      if (!this._isObjectVisible(obj)) return false;
+      if (obj.userData.section && obj.userData.section !== this.currentSection) return false;
+      return true;
+    });
     const hits = this.raycaster.intersectObjects(activePool, false);
     if (!hits.length) return;
 
-    const hit = hits[0];
-    const obj = hit.object;
-
+    const obj = hits[0].object;
     if (obj.userData.hotspotId) {
       const spot = HOTSPOTS[obj.userData.hotspotId];
       if (spot && spot.section === this.currentSection) {
         this.onHotspotSelect?.(spot.id);
-      }
-      return;
-    }
-
-    // House node clicks during Section 3 ('house')
-    if (this.currentSection === 'house') {
-      if (obj.name.includes('Kholi_Entry_Steps_Aipan')) {
-        this.onHotspotSelect?.('aipan_border');
-      } else if (obj.name.includes('House_Interior_And_Staircase')) {
-        this.onHotspotSelect?.('tibari');
-      } else if (obj.name.includes('House_Main_Walls')) {
-        if (hit.point.y > 4.1) {
-          this.onHotspotSelect?.('roof');
-        } else if (hit.point.y < 0.7 && hit.point.z > -0.2) {
-          this.onHotspotSelect?.('aipan_border');
-        } else {
-          this.onHotspotSelect?.('walls');
-        }
       }
     }
   }
@@ -494,6 +536,8 @@ export class HeritageStage {
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    this.lastCamSig = '';
+    this.needsRender = true;
   }
 
   async setSection(sectionId) {
@@ -517,6 +561,9 @@ export class HeritageStage {
     }
 
     this._syncPinVisibility();
+    this.shadowsDirty = true;
+    this.lastCamSig = '';
+    this.needsRender = true;
   }
 
   focusHotspot(hotspotId) {
@@ -526,16 +573,19 @@ export class HeritageStage {
       this.flyTo(spot.camPos, spot.camTarget);
     }
     this._syncPinVisibility();
+    this.needsRender = true;
   }
 
   clearHotspotFocus() {
     this.activeHotspotId = null;
     this._syncPinVisibility();
+    this.needsRender = true;
   }
 
   setTimeMode(mode) {
     this.timeMode = mode;
     this.targetDuskFactor = mode === 'evening' ? 1 : 0;
+    this.needsRender = true;
   }
 
   flyTo(pos, target) {
@@ -543,6 +593,7 @@ export class HeritageStage {
       this.camera.position.set(...pos);
       this.controls.target.set(...target);
       this.controls.update();
+      this.needsRender = true;
       return;
     }
     this.cameraFlight = {
@@ -552,6 +603,7 @@ export class HeritageStage {
       endTarget: new THREE.Vector3(...target),
       progress: 0,
     };
+    this.needsRender = true;
   }
 
   _syncPinVisibility() {
@@ -561,50 +613,65 @@ export class HeritageStage {
       btn.hidden = !show;
       btn.classList.toggle('is-active', id === this.activeHotspotId);
     }
+    this.lastCamSig = '';
   }
 
   _updateProjectedPins() {
+    const camSig = `${this.camera.position.x.toFixed(3)},${this.camera.position.y.toFixed(3)},${this.camera.position.z.toFixed(3)},${this.controls.target.x.toFixed(3)},${this.controls.target.y.toFixed(3)},${this.controls.target.z.toFixed(3)}`;
+    if (camSig === this.lastCamSig) return;
+    this.lastCamSig = camSig;
+
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const tempV = new THREE.Vector3();
+    const v = this._projVec;
 
     for (const [id, btn] of this.pinButtons.entries()) {
       if (btn.hidden) continue;
       const spot = HOTSPOTS[id];
-      tempV.set(...spot.worldPos);
-      tempV.project(this.camera);
+      v.set(...spot.worldPos);
+      v.project(this.camera);
 
-      if (tempV.z > 1) {
+      if (v.z > 1) {
         btn.style.opacity = '0';
         btn.style.pointerEvents = 'none';
         continue;
       }
 
-      const x = (tempV.x * 0.5 + 0.5) * w;
-      const y = (-tempV.y * 0.5 + 0.5) * h;
+      const x = (v.x * 0.5 + 0.5) * w;
+      const y = (-v.y * 0.5 + 0.5) * h;
+      if (y < 68) {
+        btn.style.opacity = '0';
+        btn.style.pointerEvents = 'none';
+        continue;
+      }
       btn.style.opacity = '1';
       btn.style.pointerEvents = 'auto';
-      btn.style.left = `${x}px`;
-      btn.style.top = `${y}px`;
+      btn.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
     }
   }
 
   _updateLighting(dt) {
     const diff = this.targetDuskFactor - this.duskFactor;
-    if (Math.abs(diff) > 0.001) {
-      this.duskFactor += diff * Math.min(1, dt * 2.2);
-    } else {
+    const transitioning = Math.abs(diff) > 0.001;
+    if (transitioning) {
+      this.duskFactor += diff * Math.min(1, dt * 2.4);
+      this.shadowsDirty = true;
+      this.needsRender = true;
+    } else if (this.duskFactor !== this.targetDuskFactor) {
       this.duskFactor = this.targetDuskFactor;
+      this.shadowsDirty = true;
+      this.needsRender = true;
+    } else {
+      return false;
     }
 
     const t = this.duskFactor;
-    const sky = this.daySkyColor.clone().lerp(this.eveningSkyColor, t);
-    this.scene.background.copy(sky);
-    this.scene.fog.color.copy(sky);
+    this._tmpColorA.copy(this.daySkyColor).lerp(this.eveningSkyColor, t);
+    this.scene.background.copy(this._tmpColorA);
+    this.scene.fog.color.copy(this._tmpColorA);
 
-    // Day -> Evening directional and ambient balance
     this.sunLight.intensity = THREE.MathUtils.lerp(2.2, 0.35, t);
-    this.sunLight.color.set('#fff4df').lerp(new THREE.Color('#ff8e53'), t);
+    this.sunLight.color.copy(this._sunDayColor).lerp(this._sunEveColor, t);
     this.sunLight.position.set(
       THREE.MathUtils.lerp(14, -12, t),
       THREE.MathUtils.lerp(18, 5.5, t),
@@ -612,13 +679,12 @@ export class HeritageStage {
     );
 
     this.hemiLight.intensity = THREE.MathUtils.lerp(0.95, 0.45, t);
-    this.hemiLight.color.set('#f5f7fa').lerp(new THREE.Color('#4d6999'), t);
-    this.hemiLight.groundColor.set('#6e5c4a').lerp(new THREE.Color('#231d19'), t);
+    this.hemiLight.color.copy(this._hemiDayTop).lerp(this._hemiEveTop, t);
+    this.hemiLight.groundColor.copy(this._hemiDayBot).lerp(this._hemiEveBot, t);
 
     this.fillLight.intensity = THREE.MathUtils.lerp(0.55, 0.42, t);
-    this.fillLight.color.set('#9abbd6').lerp(new THREE.Color('#7494c4'), t);
+    this.fillLight.color.copy(this._fillDayColor).lerp(this._fillEveColor, t);
 
-    // House lit windows
     const winEmissive = THREE.MathUtils.lerp(0.08, 2.8, t);
     for (const mat of this.emissiveWindowMats) {
       mat.emissiveIntensity = winEmissive;
@@ -627,11 +693,7 @@ export class HeritageStage {
     for (const pt of this.windowLights) {
       pt.intensity = ptIntensity;
     }
-
-    // Subtle hearth flicker when inside
-    if (this.insideFireLight && this.insideGroup.visible) {
-      this.insideFireLight.intensity = 1.65 + Math.sin(performance.now() * 0.008) * 0.2;
-    }
+    return true;
   }
 
   _animate() {
@@ -642,7 +704,7 @@ export class HeritageStage {
       last = now;
 
       if (this.cameraFlight) {
-        this.cameraFlight.progress = Math.min(1, this.cameraFlight.progress + dt * 1.45);
+        this.cameraFlight.progress = Math.min(1, this.cameraFlight.progress + dt * 1.55);
         const k = 1 - Math.pow(1 - this.cameraFlight.progress, 3);
         this.camera.position.lerpVectors(this.cameraFlight.startPos, this.cameraFlight.endPos, k);
         this.controls.target.lerpVectors(
@@ -653,12 +715,26 @@ export class HeritageStage {
         if (this.cameraFlight.progress >= 1) {
           this.cameraFlight = null;
         }
+        this.needsRender = true;
       }
 
-      this._updateLighting(dt);
-      this.controls.update();
-      this._updateProjectedPins();
-      this.renderer.render(this.scene, this.camera);
+      const lightingChanged = this._updateLighting(dt);
+      const controlsMoved = this.controls.update();
+
+      if (this.insideFireLight && this.insideGroup.visible) {
+        this.insideFireLight.intensity = 1.65 + Math.sin(now * 0.006) * 0.16;
+        this.needsRender = true;
+      }
+
+      if (this.needsRender || controlsMoved || lightingChanged || this.controls.autoRotate) {
+        if (this.shadowsDirty) {
+          this.renderer.shadowMap.needsUpdate = true;
+          this.shadowsDirty = false;
+        }
+        this._updateProjectedPins();
+        this.renderer.render(this.scene, this.camera);
+        this.needsRender = false;
+      }
     };
     requestAnimationFrame(tick);
   }

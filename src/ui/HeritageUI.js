@@ -46,8 +46,10 @@ export class HeritageUI {
     this.cardTitle = document.getElementById('card-english-title');
     this.cardStory = document.getElementById('card-story');
     this.cardFactNote = document.getElementById('card-fact-note');
+    this.cardPhotoImg = document.getElementById('card-photo-img');
     this.cardPhotoCaption = document.getElementById('card-photo-caption');
     this.cardAudioLabel = document.getElementById('card-audio-label');
+    this.cardAudioPlayer = document.getElementById('card-audio-player');
     this.cardCounter = document.getElementById('card-counter');
     this.cardCloseBtn = document.getElementById('card-close-btn');
     this.cardPrevBtn = document.getElementById('card-prev-btn');
@@ -230,8 +232,15 @@ export class HeritageUI {
     } else {
       this.cardFactNote.hidden = true;
     }
+    this.cardPhotoImg.src = spot.photoUrl || '';
+    this.cardPhotoImg.alt = spot.photoAlt || spot.english;
     this.cardPhotoCaption.textContent = spot.photoCaption;
     this.cardAudioLabel.textContent = spot.audioLabel;
+    if (this.cardAudioPlayer) {
+      this.cardAudioPlayer.pause();
+      this.cardAudioPlayer.src = spot.audioUrl || '';
+      this.cardAudioPlayer.load();
+    }
 
     const sec = SECTIONS[this.currentSectionIdx];
     const list = sec.hotspots;
@@ -248,6 +257,9 @@ export class HeritageUI {
 
   closeHotspotCard() {
     this.activeHotspotId = null;
+    if (this.cardAudioPlayer) {
+      this.cardAudioPlayer.pause();
+    }
     this.hotspotCard.hidden = true;
     this.stage.clearHotspotFocus();
     this._syncChipsActive();

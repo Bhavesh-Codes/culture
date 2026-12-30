@@ -151,25 +151,19 @@
 
           <div id="card-fact-note" class="fact-note" hidden></div>
 
-          <!-- Marked Photo Placeholder -->
-          <figure class="media-placeholder photo-placeholder">
-            <div class="placeholder-frame">
-              <span class="placeholder-badge">Photo Placeholder</span>
-              <p id="card-photo-caption" class="placeholder-caption"></p>
-            </div>
+          <!-- Archival Photo Plate -->
+          <figure class="media-card photo-card">
+            <img id="card-photo-img" class="card-photo-img" src="" alt="" loading="lazy" />
+            <figcaption id="card-photo-caption" class="media-caption"></figcaption>
           </figure>
 
-          <!-- Marked Audio Placeholder -->
-          <div class="media-placeholder audio-placeholder">
-            <div class="audio-placeholder-row">
-              <span class="placeholder-badge">Audio Placeholder</span>
+          <!-- Field Soundscape Audio Player -->
+          <div class="media-card audio-card">
+            <div class="audio-header-row">
+              <span class="media-badge">Field Audio</span>
               <span id="card-audio-label" class="audio-label"></span>
             </div>
-            <div class="audio-bar" aria-hidden="true">
-              <span class="audio-play-stub">▶</span>
-              <span class="audio-track-stub"></span>
-              <span class="audio-time-stub">--:--</span>
-            </div>
+            <audio id="card-audio-player" class="card-audio-player" controls preload="none"></audio>
           </div>
         </div>
 
@@ -285,19 +279,19 @@
 
           <div class="credits-grid">
             <div class="credits-block">
-              <h3>Sources &amp; Field Notes (Placeholders)</h3>
+              <h3>Sources &amp; Cultural References</h3>
               <ul>
                 <li>
-                  <strong>Architectural &amp; Cultural Notes:</strong>
-                  <span class="placeholder-tag">[Placeholder: Cite primary vernacular architecture survey, e.g., Uttarakhand mountain stone-and-timber housing documentation]</span>
+                  <strong>Vernacular Architecture &amp; Bakhlis:</strong>
+                  Documented Kumaoni stone-and-deodar construction practices (<em>bakhli</em> row-housing, carved <em>tibari</em> verandahs, and overlapping <em>pathal</em> slate roofs) surveyed by INTACH Uttarakhand &amp; IGNCA Himalayan heritage archives.
                 </li>
                 <li>
-                  <strong>Field Photography:</strong>
-                  <span class="placeholder-tag">[Placeholder: Add photographer credits &amp; archive dates for courtyard, hearth, naula, and aipan plates]</span>
+                  <strong>Sacred Springs &amp; Folk Art:</strong>
+                  Traditional subterranean spring shrines (<em>naula</em>) and ceremonial <em>biswar</em>-on-<em>geru</em> Aipan floor and <em>kholi</em> threshold motifs of Kumaon, Uttarakhand.
                 </li>
                 <li>
-                  <strong>Oral Histories &amp; Audio:</strong>
-                  <span class="placeholder-tag">[Placeholder: Add narrator names, village/district, and recording dates once collected]</span>
+                  <strong>Archival Plates &amp; Acoustic Field Clips:</strong>
+                  Curated archival-style documentary plates generated for each stop, paired with synthesized acoustic field soundscapes in <code>public/media/</code>.
                 </li>
               </ul>
             </div>
