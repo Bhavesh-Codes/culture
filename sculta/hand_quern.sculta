@@ -1,0 +1,24 @@
+# Hand Quern / Janto (Two round flat stacked stones with upright wooden handle)
+# Sculta-Pipe, Z-up, meters, low-poly style
+
+# Lower stationary grindstone
+quern_base_stone = cyl(0.25, 0.095, segs=14) | align_z0(0.0) | mat("quern_stone_dark", color=(0.45, 0.42, 0.39), roughness=0.92) | flat() | group("Hand_Quern")
+
+# Upper rotating grindstone with central feed-hopper hole
+_upper_disc = cyl(0.23, 0.085, segs=14) | align_z0(0.097)
+_feed_bore = cyl(0.046, 0.12, segs=10) | align_z0(0.08)
+quern_upper_stone = _upper_disc | cut(_feed_bore) | mat("quern_stone_light", color=(0.54, 0.51, 0.47), roughness=0.89) | flat() | group("Hand_Quern")
+
+# Central wooden pivot pin visible in the feed eye
+quern_pivot_pin = cyl(0.018, 0.11, segs=8) | align_z0(0.08) | mat("quern_wood", color=(0.44, 0.29, 0.18), roughness=0.78) | flat() | group("Hand_Quern")
+
+# Upright wooden turning handle near outer rim of upper stone
+quern_handle = revolve([
+  (0.00, 0.00),
+  (0.016, 0.00),
+  (0.015, 0.06),
+  (0.021, 0.14),
+  (0.018, 0.22),
+  (0.011, 0.25),
+  (0.00, 0.255)
+], segs=10) | align_z0(0.182) | move(0.165, 0.0, 0.0) | mat("quern_wood", color=(0.48, 0.32, 0.20), roughness=0.75) | flat() | group("Hand_Quern")

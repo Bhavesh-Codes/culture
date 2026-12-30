@@ -1,0 +1,47 @@
+# Chulha (U-shaped mud hearth with firewood and brass/copper pot)
+# Sculta-Pipe, Z-up, meters, low-poly style
+
+# Mud hearth base pad
+chulha_pad = box(0.78, 0.72, 0.045) | align_z0(0.0) | mat("mud_ochre", color=(0.66, 0.48, 0.32), roughness=0.92) | flat() | group("Chulha")
+
+# U-shaped mud hearth wall (extruded U-profile)
+# Outer 0.64 x 0.58, open toward +Y (front)
+_u_wall = extrude2d([
+  (-0.32, -0.29),
+  ( 0.32, -0.29),
+  ( 0.32,  0.29),
+  ( 0.17,  0.29),
+  ( 0.17, -0.10),
+  (-0.17, -0.10),
+  (-0.17,  0.29),
+  (-0.32,  0.29)
+], 0.045, 0.30) | mat("mud_plaster", color=(0.74, 0.56, 0.38), roughness=0.90) | flat()
+
+# Three mud lugs on top rim supporting the pot
+_lug1 = cyl(0.04, 0.04, segs=6) | align_z0(0.30) | move(-0.18, 0.12, 0.0)
+_lug2 = cyl(0.04, 0.04, segs=6) | align_z0(0.30) | move( 0.18, 0.12, 0.0)
+_lug3 = cyl(0.04, 0.04, segs=6) | align_z0(0.30) | move( 0.00,-0.20, 0.0)
+chulha_body = _u_wall | add(_lug1) | add(_lug2) | add(_lug3) | mat("mud_plaster", color=(0.74, 0.56, 0.38), roughness=0.90) | flat() | group("Chulha")
+
+# Glowing ember bed inside firebox
+chulha_embers = box(0.28, 0.24, 0.03) | align_z0(0.045) | move(0.0, 0.04, 0.0) | mat("embers", color=(0.85, 0.28, 0.06), emissive=(0.95, 0.32, 0.04), roughness=0.85) | flat() | group("Chulha")
+
+# Split firewood sticks feeding in from the front (+Y)
+_log1 = cyl(0.028, 0.42, segs=7, axis="y") | rot(4, 0, 12) | move(-0.04, 0.16, 0.09)
+_log2 = cyl(0.026, 0.40, segs=7, axis="y") | rot(2, 0, -14) | move( 0.05, 0.18, 0.085)
+chulha_firewood = _log1 | add(_log2) | mat("firewood_bark", color=(0.36, 0.24, 0.15), roughness=0.88) | flat() | group("Chulha")
+
+# Traditional rounded copper/brass cooking pot (handi) resting on top
+chulha_pot = revolve([
+  (0.00, 0.00),
+  (0.11, 0.01),
+  (0.17, 0.08),
+  (0.165, 0.15),
+  (0.11, 0.21),
+  (0.135, 0.25),
+  (0.125, 0.255),
+  (0.095, 0.21),
+  (0.14, 0.15),
+  (0.14, 0.07),
+  (0.00, 0.03)
+], segs=14) | align_z0(0.295) | move(0.0, -0.02, 0.0) | mat("copper_pot", color=(0.82, 0.48, 0.22), metallic=0.80, roughness=0.34) | flat() | group("Chulha")

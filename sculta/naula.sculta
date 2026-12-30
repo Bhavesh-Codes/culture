@@ -1,0 +1,34 @@
+# Naula (Small stone shelter over a stepped spring-water pool)
+# Sculta-Pipe, Z-up, meters, low-poly style
+
+# Outer stepped stone surround with recessed basin extending forward on +Y
+_outer_plinth = box(3.1, 3.8, 0.42) | align_z0(0.0) | move(0.0, 0.30, 0.0)
+_basin_cut = box(1.94, 2.65, 0.38) | align_z0(0.08) | move(0.0, 0.45, 0.0)
+naula_plinth = _outer_plinth | cut(_basin_cut) | mat("naula_stone", color=(0.50, 0.47, 0.44), roughness=0.90) | flat() | group("Naula")
+
+# Descending stone steps inside the front of the pool (+Y side)
+_step1 = box(1.92, 0.55, 0.24) | align_z0(0.08) | move(0.0, 1.48, 0.0)
+_step2 = box(1.92, 0.45, 0.13) | align_z0(0.08) | move(0.0, 0.98, 0.0)
+naula_steps = _step1 | add(_step2) | mat("naula_stone_light", color=(0.58, 0.55, 0.50), roughness=0.88) | flat() | group("Naula")
+
+# Clear cool spring water inside the sunken basin (visible in front too)
+naula_water = box(1.92, 1.85, 0.11) | align_z0(0.11) | move(0.0, 0.08, 0.0) | mat("naula_water", color=(0.18, 0.52, 0.66, 0.82), roughness=0.10, transmission=0.45) | flat() | group("Naula")
+
+# Three-sided dressed stone enclosure walls & open front colonnade (top at z=1.74)
+_back_wall = box(2.8, 0.30, 1.25) | align_z0(0.42) | move(0.0, -1.25, 0.0)
+_left_wall = box(0.30, 2.35, 1.25) | align_z0(0.42) | move(-1.25, -0.22, 0.0)
+_right_wall = box(0.30, 2.35, 1.25) | align_z0(0.42) | move(1.25, -0.22, 0.0)
+_pillar_l = box(0.26, 0.26, 1.10) | align_z0(0.42) | move(-1.20, 0.92, 0.0)
+_pillar_r = box(0.26, 0.26, 1.10) | align_z0(0.42) | move( 1.20, 0.92, 0.0)
+_lintel = box(2.74, 0.28, 0.20) | align_z0(1.52) | move(0.0, 0.92, 0.0)
+naula_shelter_walls = _back_wall | add(_left_wall) | add(_right_wall) | add(_pillar_l) | add(_pillar_r) | add(_lintel) | mat("naula_stone", color=(0.50, 0.47, 0.44), roughness=0.90) | flat() | group("Naula")
+
+# Gable stone triangles & overhanging pitched pathal slate roof
+_g_f = extrude2d([(-1.38, 1.72), (1.38, 1.72), (0.0, 2.42)], 0.78, 1.04, plane="xz")
+_g_b = extrude2d([(-1.38, 1.72), (1.38, 1.72), (0.0, 2.42)], -1.36, -1.10, plane="xz")
+naula_gables = _g_f | add(_g_b) | mat("naula_stone_light", color=(0.58, 0.55, 0.50), roughness=0.88) | flat() | group("Naula")
+
+_r_l = box(1.72, 2.95, 0.10) | rot(0, -28, 0) | move(-0.75, -0.15, 2.08)
+_r_r = box(1.72, 2.95, 0.10) | rot(0,  28, 0) | move( 0.75, -0.15, 2.08)
+_r_cap = box(0.24, 2.98, 0.12) | align_z0(2.43) | move(0.0, -0.15, 0.0)
+naula_roof = _r_l | add(_r_r) | add(_r_cap) | mat("naula_slate", color=(0.27, 0.28, 0.31), roughness=0.88) | flat() | group("Naula")

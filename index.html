@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kumaoni House Heritage Explorer — कुमाऊँनी घर विरासत</title>
+    <meta
+      name="description"
+      content="An interactive 3D heritage explorer of a traditional Kumaoni stone-and-deodar house, courtyard, interior hearth, village commons, and Aipan art."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&family=Noto+Serif+Devanagari:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-stage">Skip to 3D explorer</a>
+
+    <div id="app" class="app-shell" data-time="day" data-section="arrival">
+      <!-- WebGL Canvas Container -->
+      <main id="main-stage" class="stage-container" tabindex="-1" aria-label="3D Heritage Scene">
+        <canvas id="heritage-canvas" aria-label="Interactive 3D view of the Kumaoni house"></canvas>
+        <div id="hotspot-layer" class="hotspot-layer" aria-label="Interactive heritage hotspots"></div>
+      </main>
+
+      <!-- Top Museum Header & Controls -->
+      <header class="top-bar" role="banner">
+        <div class="brand-lockup">
+          <button type="button" id="brand-home-btn" class="brand-btn" aria-label="Return to Arrival view">
+            <span class="brand-devanagari" lang="hi">कुमाऊँनी बाखली</span>
+            <span class="brand-title">Kumaoni House Heritage Explorer</span>
+          </button>
+        </div>
+
+        <nav class="section-nav" aria-label="Exhibition sections">
+          <button
+            type="button"
+            id="mobile-menu-toggle"
+            class="control-pill mobile-only"
+            aria-expanded="false"
+            aria-controls="section-menu-list"
+          >
+            <span>Sections</span>
+            <span class="pill-chevron" aria-hidden="true">▾</span>
+          </button>
+          <ol id="section-menu-list" class="section-menu-list">
+            <!-- Populated by JS -->
+          </ol>
+        </nav>
+
+        <div class="utility-controls">
+          <button
+            type="button"
+            id="time-toggle-btn"
+            class="control-pill"
+            aria-pressed="false"
+            title="Switch between day and evening lighting"
+          >
+            <span class="time-dot" aria-hidden="true"></span>
+            <span id="time-toggle-label">Daylight</span>
+          </button>
+
+          <button
+            type="button"
+            id="sound-toggle-btn"
+            class="control-pill"
+            aria-pressed="false"
+            title="Toggle optional ambient soundscape (off by default)"
+          >
+            <span id="sound-icon" aria-hidden="true">♪</span>
+            <span id="sound-toggle-label">Sound: Off</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Section 1: Arrival Overlay -->
+      <section
+        id="arrival-overlay"
+        class="arrival-overlay"
+        aria-labelledby="arrival-heading"
+      >
+        <div class="arrival-card">
+          <p class="arrival-kicker" lang="hi">पहाड़ी स्थापत्य एवं लोक जीवन</p>
+          <h1 id="arrival-heading" class="arrival-title">Kumaoni House Heritage Explorer</h1>
+          <div class="aipan-divider" aria-hidden="true"></div>
+          <p class="arrival-subtitle">
+            Stone, deodar timber, lime plaster, and ochre earth — walk from the slate courtyard
+            into the hearth room, across the village commons, and trace traditional Aipan motifs.
+          </p>
+          <div class="arrival-actions">
+            <button type="button" id="enter-courtyard-btn" class="primary-cta">
+              Enter the courtyard
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <p class="arrival-hint">Drag to orbit · Scroll to zoom · Tab to navigate hotspots</p>
+        </div>
+      </section>
+
+      <!-- Section Context Banner (Active during Courtyard, House, Inside, Village) -->
+      <aside id="section-banner" class="section-banner" hidden aria-live="polite">
+        <div class="section-banner-head">
+          <span id="banner-step" class="banner-step"></span>
+          <span id="banner-devanagari" class="banner-devanagari" lang="hi"></span>
+        </div>
+        <h2 id="banner-title" class="banner-title"></h2>
+        <p id="banner-desc" class="banner-desc"></p>
+        <div id="banner-hotspot-chips" class="banner-chips" role="list" aria-label="Section stops"></div>
+        <div class="section-footer-nav">
+          <button type="button" id="prev-section-btn" class="ghost-btn">← Previous</button>
+          <button type="button" id="next-section-btn" class="ghost-btn">Next section →</button>
+        </div>
+      </aside>
+
+      <!-- Loading Indicator for Lazy-Loaded Sections -->
+      <div id="scene-loader" class="scene-loader" hidden role="status" aria-live="polite">
+        <div class="loader-ring" aria-hidden="true"></div>
+        <span id="scene-loader-text">Loading heritage assets…</span>
+      </div>
+
+      <!-- Hotspot Museum Card -->
+      <aside
+        id="hotspot-card"
+        class="hotspot-card"
+        hidden
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="card-english-title"
+      >
+        <div class="card-header">
+          <div>
+            <p id="card-devanagari" class="card-devanagari" lang="hi"></p>
+            <h2 id="card-english-title" class="card-title"></h2>
+          </div>
+          <button
+            type="button"
+            id="card-close-btn"
+            class="icon-close-btn"
+            aria-label="Close detail card"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="aipan-divider aipan-divider--sm" aria-hidden="true"></div>
+
+        <div class="card-body">
+          <p id="card-story" class="card-story"></p>
+
+          <div id="card-fact-note" class="fact-note" hidden></div>
+
+          <!-- Marked Photo Placeholder -->
+          <figure class="media-placeholder photo-placeholder">
+            <div class="placeholder-frame">
+              <span class="placeholder-badge">Photo Placeholder</span>
+              <p id="card-photo-caption" class="placeholder-caption"></p>
+            </div>
+          </figure>
+
+          <!-- Marked Audio Placeholder -->
+          <div class="media-placeholder audio-placeholder">
+            <div class="audio-placeholder-row">
+              <span class="placeholder-badge">Audio Placeholder</span>
+              <span id="card-audio-label" class="audio-label"></span>
+            </div>
+            <div class="audio-bar" aria-hidden="true">
+              <span class="audio-play-stub">▶</span>
+              <span class="audio-track-stub"></span>
+              <span class="audio-time-stub">--:--</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <button type="button" id="card-prev-btn" class="ghost-btn">← Prev item</button>
+          <span id="card-counter" class="card-counter"></span>
+          <button type="button" id="card-next-btn" class="ghost-btn">Next item →</button>
+        </div>
+      </aside>
+
+      <!-- Section 6: Aipan Corner Interactive Overlay -->
+      <section
+        id="aipan-overlay"
+        class="aipan-overlay"
+        hidden
+        aria-labelledby="aipan-heading"
+      >
+        <div class="aipan-panel">
+          <div class="aipan-panel-header">
+            <div>
+              <p class="card-devanagari" lang="hi">ऐपण कोना · Aipan Corner</p>
+              <h2 id="aipan-heading" class="aipan-title">Trace a Traditional Motif</h2>
+            </div>
+            <div class="aipan-motif-tabs" role="tablist" aria-label="Choose Aipan motif">
+              <button type="button" class="motif-tab is-active" data-motif="vasudhara" role="tab" aria-selected="true">
+                Vasudhara
+              </button>
+              <button type="button" class="motif-tab" data-motif="chowk" role="tab" aria-selected="false">
+                Ashtadal Chowk
+              </button>
+              <button type="button" class="motif-tab" data-motif="border" role="tab" aria-selected="false">
+                Triangle Border
+              </button>
+            </div>
+          </div>
+
+          <div class="aipan-divider aipan-divider--sm" aria-hidden="true"></div>
+
+          <div class="aipan-workspace">
+            <div class="aipan-canvas-wrap">
+              <canvas
+                id="aipan-canvas"
+                width="520"
+                height="520"
+                aria-label="Aipan tracing slate: draw white rice-paste strokes over the geru red surface"
+              ></canvas>
+              <p class="aipan-canvas-hint">
+                Trace along the faint guide with mouse, finger, or touch. Use keyboard buttons below for guided stroke preview.
+              </p>
+            </div>
+
+            <div class="aipan-sidebar">
+              <h3 id="aipan-motif-name" class="aipan-motif-name"></h3>
+              <p id="aipan-motif-desc" class="aipan-motif-desc"></p>
+              <div class="aipan-progress-box">
+                <div class="aipan-progress-head">
+                  <span>Guide coverage</span>
+                  <span id="aipan-coverage-pct">0%</span>
+                </div>
+                <div class="aipan-progress-track">
+                  <div id="aipan-coverage-fill" class="aipan-progress-fill"></div>
+                </div>
+              </div>
+              <div class="aipan-tools">
+                <button type="button" id="aipan-guide-btn" class="ghost-btn" aria-pressed="true">
+                  Guide: Shown
+                </button>
+                <button type="button" id="aipan-demo-btn" class="ghost-btn">
+                  Trace Demo
+                </button>
+                <button type="button" id="aipan-undo-btn" class="ghost-btn">
+                  Undo
+                </button>
+                <button type="button" id="aipan-clear-btn" class="ghost-btn">
+                  Clear Slate
+                </button>
+              </div>
+              <div class="aipan-next-row">
+                <button type="button" id="aipan-prev-sec-btn" class="ghost-btn">← Village</button>
+                <button type="button" id="aipan-next-sec-btn" class="primary-cta primary-cta--sm">
+                  Evening Closing →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 7: Closing & Credits Overlay -->
+      <section
+        id="closing-overlay"
+        class="closing-overlay"
+        hidden
+        aria-labelledby="closing-heading"
+      >
+        <div class="closing-card">
+          <p class="card-devanagari" lang="hi">सांझ · Dusk Over the Kumaon Hills</p>
+          <h2 id="closing-heading" class="closing-title">As Evening Settles</h2>
+          <div class="aipan-divider aipan-divider--sm" aria-hidden="true"></div>
+          <p class="closing-lead">
+            Warm oil-lamp light glows behind the carved deodar <em>tibari</em> windows as cattle
+            return to the lower <em>goth</em> and smoke rises gently from the hearth.
+          </p>
+
+          <div class="closing-actions-row">
+            <button type="button" id="closing-replay-dusk-btn" class="ghost-btn">
+              Replay Day → Evening Transition
+            </button>
+            <button type="button" id="closing-restart-btn" class="ghost-btn">
+              Return to Arrival
+            </button>
+          </div>
+
+          <div class="credits-grid">
+            <div class="credits-block">
+              <h3>Sources &amp; Field Notes (Placeholders)</h3>
+              <ul>
+                <li>
+                  <strong>Architectural &amp; Cultural Notes:</strong>
+                  <span class="placeholder-tag">[Placeholder: Cite primary vernacular architecture survey, e.g., Uttarakhand mountain stone-and-timber housing documentation]</span>
+                </li>
+                <li>
+                  <strong>Field Photography:</strong>
+                  <span class="placeholder-tag">[Placeholder: Add photographer credits &amp; archive dates for courtyard, hearth, naula, and aipan plates]</span>
+                </li>
+                <li>
+                  <strong>Oral Histories &amp; Audio:</strong>
+                  <span class="placeholder-tag">[Placeholder: Add narrator names, village/district, and recording dates once collected]</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="credits-block">
+              <h3>3D Scene &amp; Craft</h3>
+              <ul>
+                <li><strong>Main House Asset:</strong> <code>kumaoni_house.glb</code> (with carved <em>tibari</em>, slate roof, <em>kholi</em> steps &amp; Aipan risers)</li>
+                <li><strong>Heritage Props &amp; Village Assets:</strong> Custom low-poly GLBs sculpted in Sculta to match house scale and palette</li>
+                <li><strong>Interactive Engine:</strong> Three.js WebGL with lazy-loaded section assets &amp; HTML5 Canvas Aipan studio</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

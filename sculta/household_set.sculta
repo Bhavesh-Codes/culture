@@ -1,0 +1,46 @@
+# Household Set (Wooden storage chest, woven baskets, low stools)
+# Sculta-Pipe, Z-up, meters, low-poly style
+
+# 1. Carved Deodar Wooden Storage Chest (Sandook / Bhakar)
+_chest_base = box(1.02, 0.52, 0.50) | align_z0(0.06)
+_leg_fl = box(0.08, 0.08, 0.06) | align_z0(0.0) | move(-0.47,  0.22, 0.0)
+_leg_fr = box(0.08, 0.08, 0.06) | align_z0(0.0) | move( 0.47,  0.22, 0.0)
+_leg_bl = box(0.08, 0.08, 0.06) | align_z0(0.0) | move(-0.47, -0.22, 0.0)
+_leg_br = box(0.08, 0.08, 0.06) | align_z0(0.0) | move( 0.47, -0.22, 0.0)
+_chest_lid = box(1.06, 0.56, 0.07) | align_z0(0.56)
+_trim_l = box(0.06, 0.55, 0.52) | align_z0(0.05) | move(-0.49, 0.0, 0.0)
+_trim_r = box(0.06, 0.55, 0.52) | align_z0(0.05) | move( 0.49, 0.0, 0.0)
+chest_body = _chest_base | add(_leg_fl) | add(_leg_fr) | add(_leg_bl) | add(_leg_br) | add(_chest_lid) | add(_trim_l) | add(_trim_r) | mat("deodar_chest", color=(0.40, 0.26, 0.16), roughness=0.78) | flat() | group("Household_Set")
+
+# Brass hasp & lock plate on front of chest
+chest_latch = box(0.09, 0.025, 0.11) | align_z0(0.49) | move(0.0, 0.275, 0.0) | mat("chest_brass", color=(0.86, 0.69, 0.22), metallic=0.84, roughness=0.32) | flat() | group("Household_Set")
+
+# 2. Woven Ringal-Bamboo Baskets (Doka & Daliya)
+basket_doka = revolve([
+  (0.00, 0.00),
+  (0.13, 0.00),
+  (0.24, 0.42),
+  (0.22, 0.42),
+  (0.11, 0.03),
+  (0.00, 0.03)
+], segs=12) | align_z0(0.0) | move(0.84, -0.05, 0.0) | mat("bamboo_weave", color=(0.72, 0.56, 0.34), roughness=0.86) | flat() | group("Household_Set")
+
+basket_daliya = revolve([
+  (0.00, 0.00),
+  (0.16, 0.00),
+  (0.23, 0.13),
+  (0.21, 0.13),
+  (0.14, 0.025),
+  (0.00, 0.025)
+], segs=12) | align_z0(0.0) | move(0.78, 0.42, 0.0) | mat("bamboo_weave_light", color=(0.78, 0.63, 0.40), roughness=0.85) | flat() | group("Household_Set")
+
+# 3. Low Wooden Stools (Pidha)
+def make_pidha(px, py, rot_deg) = (
+  box(0.40, 0.26, 0.035) | align_z0(0.105)
+  | add(box(0.045, 0.24, 0.105) | align_z0(0.0) | move(-0.14, 0.0, 0.0))
+  | add(box(0.045, 0.24, 0.105) | align_z0(0.0) | move( 0.14, 0.0, 0.0))
+  | rot(0, 0, rot_deg) | move(px, py, 0.0)
+)
+
+stool_pidha_1 = make_pidha(-0.25, 0.68, 12) | mat("pidha_wood", color=(0.52, 0.35, 0.21), roughness=0.76) | flat() | group("Household_Set")
+stool_pidha_2 = make_pidha( 0.28, 0.78, -18) | mat("pidha_wood", color=(0.52, 0.35, 0.21), roughness=0.76) | flat() | group("Household_Set")
