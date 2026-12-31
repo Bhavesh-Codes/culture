@@ -26,9 +26,13 @@ const stage = new HeritageStage({
   hotspotLayer: document.getElementById('hotspot-layer'),
   onHotspotSelect: (id) => ui?.openHotspot(id),
   onLoadingChange: (loading, text) => ui?.setLoading(loading, text),
+  onBootProgress: (pct, text) => ui?.setBootProgress(pct, text),
 });
 
 ui = new HeritageUI({ stage, audio, aipan });
 stage.initBaseHouse().finally(() => {
-  ui.markReady();
+  ui.setBootProgress(100, 'Ready to enter');
+  requestAnimationFrame(() => {
+    setTimeout(() => ui.markReady(), 120);
+  });
 });

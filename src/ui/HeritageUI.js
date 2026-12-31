@@ -31,6 +31,9 @@ export class HeritageUI {
 
   _cacheElements() {
     this.appShell = document.getElementById('app');
+    this.bootStatusEl = document.getElementById('boot-status-text');
+    this.bootPercentEl = document.getElementById('boot-percent-text');
+    this.bootProgressFill = document.getElementById('boot-progress-fill');
     this.menuList = document.getElementById('section-menu-list');
     this.mobileMenuBtn = document.getElementById('mobile-menu-toggle');
     this.brandHomeBtn = document.getElementById('brand-home-btn');
@@ -49,6 +52,7 @@ export class HeritageUI {
     this.arrivalDockEnterBtn = document.getElementById('arrival-dock-enter-btn');
     this.arrivalReopenBtn = document.getElementById('arrival-reopen-btn');
     this.enterCourtyardBtn = document.getElementById('enter-courtyard-btn');
+    this.arrivalTrailLinks = Array.from(document.querySelectorAll('[data-goto-section]'));
 
     this.sectionBanner = document.getElementById('section-banner');
     this.bannerStep = document.getElementById('banner-step');
@@ -126,6 +130,13 @@ export class HeritageUI {
     this.arrivalExpandBtn.addEventListener('click', () => this._setArrivalCardState('open'));
     this.arrivalReopenBtn.addEventListener('click', () => this._setArrivalCardState('open'));
     this.arrivalDockEnterBtn.addEventListener('click', () => this.goToSection('courtyard'));
+    this.arrivalTrailLinks.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.gotoSection) {
+          this.goToSection(btn.dataset.gotoSection);
+        }
+      });
+    });
 
     this.prevSectionBtn.addEventListener('click', () => {
       const idx = Math.max(0, this.currentSectionIdx - 1);
@@ -285,7 +296,21 @@ export class HeritageUI {
     this.arrivalOverlay.classList.toggle('is-free-view', !isOpen);
   }
 
+  setBootProgress(percent, text) {
+    const safePct = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+    if (this.bootProgressFill) {
+      this.bootProgressFill.style.width = `${safePct}%`;
+    }
+    if (this.bootPercentEl) {
+      this.bootPercentEl.textContent = `${safePct}%`;
+    }
+    if (text && this.bootStatusEl) {
+      this.bootStatusEl.textContent = text;
+    }
+  }
+
   markReady() {
+    this.setBootProgress(100, 'Ready to enter');
     this.appShell.classList.add('is-ready');
   }
 

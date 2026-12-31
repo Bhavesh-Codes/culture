@@ -124,11 +124,12 @@ function getHillHeight(x, z) {
 }
 
 export class HeritageStage {
-  constructor({ canvas, hotspotLayer, onHotspotSelect, onLoadingChange }) {
+  constructor({ canvas, hotspotLayer, onHotspotSelect, onLoadingChange, onBootProgress }) {
     this.canvas = canvas;
     this.hotspotLayer = hotspotLayer;
     this.onHotspotSelect = onHotspotSelect;
     this.onLoadingChange = onLoadingChange;
+    this.onBootProgress = onBootProgress;
 
     this.prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.currentSection = 'arrival';
@@ -176,6 +177,7 @@ export class HeritageStage {
     this._createPinElements();
     this._bindEvents();
     this._animate();
+    this.onBootProgress?.(12, 'Preparing Himalayan ridge & courtyard…');
   }
 
   _initRendererAndScene() {
@@ -539,9 +541,14 @@ export class HeritageStage {
 
   async initBaseHouse() {
     this.onLoadingChange?.(true, 'Loading Kumaoni house…');
+    this.onBootProgress?.(16, 'Loading carved deodar Bakhli…');
     try {
-      const gltf = await this._loadGLB(`${BASE}models/kumaoni_house.glb`);
+      const gltf = await this._loadGLB(`${BASE}models/kumaoni_house.glb`, (ratio) => {
+        const pct = Math.round(16 + Math.min(1, Math.max(0, ratio)) * 68);
+        this.onBootProgress?.(pct, 'Loading carved deodar Bakhli…');
+      });
       if (gltf) {
+        this.onBootProgress?.(88, 'Assembling stone masonry & slate roof…');
         const houseRoot = gltf.scene;
         houseRoot.name = 'kumaoni_house_root';
 
@@ -576,6 +583,7 @@ export class HeritageStage {
         this.houseRoot = houseRoot;
         this.shadowsDirty = true;
         this.needsRender = true;
+        this.onBootProgress?.(96, 'Lighting courtyard sunlight…');
       }
     } catch (err) {
       console.error('Failed to load kumaoni_house.glb:', err);
@@ -584,10 +592,37 @@ export class HeritageStage {
     }
   }
 
-  async _loadGLB(url) {
+  async _loadGLB(url, onProgress = null) {
     const res = await fetch(url);
     if (!res.ok) return null;
-    const buffer = await res.arrayBuffer();
+
+    let buffer;
+    const total = Number(res.headers.get('content-length') || 0);
+    if (onProgress && res.body?.getReader && total > 0) {
+      const reader = res.body.getReader();
+      const chunks = [];
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          chunks.push(value);
+          received += value.byteLength;
+          onProgress(received / total);
+        }
+      }
+      const merged = new Uint8Array(received);
+      let offset = 0;
+      for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      buffer = merged.buffer;
+    } else {
+      buffer = await res.arrayBuffer();
+      onProgress?.(1);
+    }
+
     if (buffer.byteLength < 12) return null;
     const magic = new TextDecoder().decode(buffer.slice(0, 4));
     if (magic !== 'glTF') return null;

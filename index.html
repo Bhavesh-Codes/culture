@@ -31,17 +31,121 @@
         inset: 0;
         z-index: 100;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 0.65rem;
-        background: #f4f1e8;
+        padding: 1.25rem;
+        background: radial-gradient(circle at 50% 42%, #faf8f2 0%, #f4f1e8 65%, #e8dfcd 100%);
         color: #4a3525;
-        font-family: Georgia, serif;
-        transition: opacity 0.28s ease;
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        transition: opacity 0.42s ease, visibility 0.42s ease;
+      }
+      .boot-curtain::before {
+        content: '';
+        position: fixed;
+        inset: 14px;
+        border: 1px solid rgba(142, 49, 34, 0.16);
+        border-radius: 10px;
+        pointer-events: none;
+      }
+      .boot-plate {
+        position: relative;
+        width: min(440px, 100%);
+        padding: 1.95rem 1.85rem 1.65rem;
+        background: #faf8f2;
+        border: 1px solid rgba(142, 49, 34, 0.3);
+        border-radius: 12px;
+        box-shadow: 0 22px 54px rgba(42, 28, 18, 0.13);
+        text-align: center;
+      }
+      .boot-plate::before {
+        content: '';
+        position: absolute;
+        inset: 7px;
+        border: 1px solid rgba(142, 49, 34, 0.14);
+        border-radius: 7px;
+        pointer-events: none;
+      }
+      .boot-crest {
+        display: block;
+        width: 58px;
+        height: 58px;
+        margin: 0 auto 0.72rem;
+      }
+      .boot-kicker {
+        margin: 0 0 0.25rem;
+        font-family: 'Noto Serif Devanagari', Georgia, serif;
+        font-size: 0.9rem;
+        letter-spacing: 0.05em;
+        color: #8e3122;
+      }
+      .boot-title {
+        margin: 0;
+        font-size: clamp(1.42rem, 3vw, 1.72rem);
+        font-weight: 700;
+        line-height: 1.15;
+        color: #4a3525;
+      }
+      .boot-subtitle {
+        margin: 0.32rem 0 0;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 0.79rem;
+        line-height: 1.45;
+        color: #6f5d4d;
+      }
+      .boot-rule {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        margin: 0.95rem auto;
+        width: 72%;
+      }
+      .boot-rule-line {
+        flex: 1;
+        height: 1px;
+        background: rgba(142, 49, 34, 0.3);
+      }
+      .boot-rule-gem {
+        width: 7px;
+        height: 7px;
+        background: #8e3122;
+        transform: rotate(45deg);
+      }
+      .boot-progress {
+        text-align: left;
+      }
+      .boot-progress-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.75rem;
+        margin-bottom: 0.42rem;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 0.74rem;
+        color: #5e4b3b;
+      }
+      .boot-percent {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        color: #8e3122;
+      }
+      .boot-progress-track {
+        height: 6px;
+        width: 100%;
+        border-radius: 999px;
+        background: rgba(74, 53, 37, 0.12);
+        overflow: hidden;
+      }
+      .boot-progress-fill {
+        width: 8%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #8e3122 0%, #b44734 100%);
+        transition: width 0.24s ease;
       }
       .app-shell.is-ready .boot-curtain {
         opacity: 0;
+        visibility: hidden;
         pointer-events: none;
       }
     </style>
@@ -57,8 +161,70 @@
 
     <div id="app" class="app-shell" data-time="day" data-section="arrival">
       <div id="boot-curtain" class="boot-curtain" aria-live="polite">
-        <span style="font-size: 0.9rem; color: #8e3122;">कुमाऊँनी बाखली</span>
-        <strong style="font-size: 1.3rem;">Loading Kumaoni House Heritage Explorer…</strong>
+        <div class="boot-plate">
+          <svg
+            class="boot-crest"
+            viewBox="0 0 64 64"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <rect
+              x="6"
+              y="6"
+              width="52"
+              height="52"
+              rx="4"
+              stroke="#8e3122"
+              stroke-width="1.4"
+              stroke-opacity="0.38"
+            />
+            <rect
+              x="16"
+              y="16"
+              width="32"
+              height="32"
+              stroke="#8e3122"
+              stroke-width="1.6"
+              fill="#8e3122"
+              fill-opacity="0.06"
+            />
+            <rect
+              x="16"
+              y="16"
+              width="32"
+              height="32"
+              transform="rotate(45 32 32)"
+              stroke="#8e3122"
+              stroke-width="1.6"
+              fill="#faf8f2"
+              fill-opacity="0.72"
+            />
+            <circle cx="32" cy="32" r="7.5" stroke="#8e3122" stroke-width="1.5" fill="#8e3122" fill-opacity="0.14" />
+            <circle cx="32" cy="32" r="2.6" fill="#8e3122" />
+            <circle cx="32" cy="11.5" r="1.7" fill="#8e3122" />
+            <circle cx="32" cy="52.5" r="1.7" fill="#8e3122" />
+            <circle cx="11.5" cy="32" r="1.7" fill="#8e3122" />
+            <circle cx="52.5" cy="32" r="1.7" fill="#8e3122" />
+          </svg>
+          <p class="boot-kicker" lang="hi">कुमाऊँनी बाखली · पर्वतीय स्थापत्य</p>
+          <h2 class="boot-title">Kumaoni House Heritage Explorer</h2>
+          <p class="boot-subtitle">Slate roofs, carved deodar timber &amp; Aipan courtyard</p>
+          <div class="boot-rule" aria-hidden="true">
+            <span class="boot-rule-line"></span>
+            <span class="boot-rule-gem"></span>
+            <span class="boot-rule-line"></span>
+          </div>
+          <div class="boot-progress">
+            <div class="boot-progress-meta">
+              <span id="boot-status-text">Initializing 3D exhibition…</span>
+              <span id="boot-percent-text" class="boot-percent">8%</span>
+            </div>
+            <div class="boot-progress-track" aria-hidden="true">
+              <div id="boot-progress-fill" class="boot-progress-fill"></div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- WebGL Canvas Container -->
@@ -124,6 +290,7 @@
         aria-labelledby="arrival-heading"
       >
         <div id="arrival-card" class="arrival-card">
+          <div class="arrival-frieze" aria-hidden="true"></div>
           <div class="arrival-window-controls">
             <button
               type="button"
@@ -148,9 +315,31 @@
           <h1 id="arrival-heading" class="arrival-title">Kumaoni House Heritage Explorer</h1>
           <div class="aipan-divider" aria-hidden="true"></div>
           <p class="arrival-subtitle">
-            Stone, deodar timber, lime plaster, and ochre earth — walk from the slate courtyard
-            into the hearth room, across the village commons, and trace traditional Aipan motifs.
+            Stone masonry, deodar timber, lime plaster, and ochre earth — walk from the slate
+            courtyard into the hearth room, across the village commons, and trace traditional
+            Aipan motifs.
           </p>
+          <nav class="arrival-trail" aria-label="Exhibition stops">
+            <button type="button" class="arrival-trail-btn" data-goto-section="courtyard">
+              Courtyard
+            </button>
+            <span class="arrival-trail-sep" aria-hidden="true">◆</span>
+            <button type="button" class="arrival-trail-btn" data-goto-section="house">
+              House
+            </button>
+            <span class="arrival-trail-sep" aria-hidden="true">◆</span>
+            <button type="button" class="arrival-trail-btn" data-goto-section="inside">
+              Inside
+            </button>
+            <span class="arrival-trail-sep" aria-hidden="true">◆</span>
+            <button type="button" class="arrival-trail-btn" data-goto-section="village">
+              Village
+            </button>
+            <span class="arrival-trail-sep" aria-hidden="true">◆</span>
+            <button type="button" class="arrival-trail-btn" data-goto-section="aipan">
+              Aipan
+            </button>
+          </nav>
           <div class="arrival-actions">
             <button type="button" id="enter-courtyard-btn" class="primary-cta">
               Enter the courtyard
